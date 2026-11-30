@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { MessagerieNav } from "./messagerie-views"
 
-const state = vi.hoisted(() => ({ adaptive: true, wide: false, mounts: 0, push: vi.fn(), replace: vi.fn(), register: vi.fn(() => vi.fn()) }))
+const state = vi.hoisted(() => ({ adaptive: true, wide: false, mounts: 0, push: vi.fn(), replace: vi.fn(), register: vi.fn(() => vi.fn()),
+  // Messages dans la coque : la présentation déclarée (absente, comme antsia.ga), les appels et l'adresse.
+  messagesPresentation: undefined as string | undefined, callsAvailable: true, search: "" }))
 vi.mock("@antsia/api/network", () => ({
   // CH-817 : la page lit la déclaration d'appels de l'application (proposés, comme antsia.ga).
-  useCallsAvailable: () => true,
-  useNetwork: () => ({ networkId: "network-a", personId: "person-a" }),
+  useCallsAvailable: () => state.callsAvailable,
+  useNetwork: () => ({ networkId: "network-a", personId: "person-a", messagesPresentation: state.messagesPresentation }),
   useNetworkNavigationLayout: () => ({ adaptive: state.adaptive, mobile: false }),
   useRoutes: () => ({ home: () => "/fil", messages: () => "/messages", me: () => "/moi" }),
 }))
@@ -16,7 +18,7 @@ vi.mock("@antsia/api/routing", () => ({
   Link: ({ children, href, ...props }: import("react").AnchorHTMLAttributes<HTMLAnchorElement>) => <a href={href} {...props}>{children}</a>,
   useRouter: () => ({ push: state.push, replace: state.replace }),
   usePathname: () => "/messages",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(state.search),
 }))
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock("./use-icom-workspace", () => ({ useIcomWorkspaceWide: () => state.wide }))
@@ -49,6 +51,7 @@ import { ICOM_WORKSPACE_CSS, ICOM_WORKSPACE_SPLIT_MIN } from "./icom-workspace-s
 const scope = messagerieListScope("network-a", "person-a", "desktop")
 beforeEach(() => {
   state.adaptive = true; state.wide = false; state.mounts = 0
+  state.messagesPresentation = undefined; state.callsAvailable = true; state.search = ""
   vi.clearAllMocks(); __resetListStatesForTests(); activateListSession(JSON.stringify(["network-a", "person-a"]))
 })
 afterEach(() => { cleanup(); __resetListStatesForTests() })
@@ -127,5 +130,63 @@ describe("U06 : espace Messages selon la largeur utile", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir l’échange" }))
     expect(readListState(scope)).toMatchObject({ returnFocusKey: "chat:thread-a", query: "atelier", filter: "non_lues", loadedThreadCount: 60 })
     expect(state.push).toHaveBeenCalledWith("/messages/chat/thread-a", { scroll: false })
+  })
+})
+
+describe("Messages dans la coque — la page hébergée par l'application (« workspace »)", () => {
+  // DIASPORA.GA : navigation par volets, géométrie historique ; la page hébergée tient en espace de travail.
+  beforeEach(() => { state.adaptive = false; state.messagesPresentation = "workspace" })
+
+  it("au téléphone, la liste : ni barre iCom, ni lien de sortie, Discussions et Appels seulement", () => {
+    const view = render(<IcomMessagesPage isMobile />)
+    expect(screen.queryByRole("navigation", { name: "Barre iCom historique" })).toBeNull()
+    const page = view.container.querySelector(".icom-messages-page")
+    expect(page?.getAttribute("data-layout")).toBe("adaptive")
+    expect(page?.getAttribute("data-hosted")).toBe("true")
+    const views = within(screen.getByRole("navigation", { name: "icomViews.navigation" })).getAllByRole("link").map((link) => link.textContent)
+    expect(views).toEqual(["messagerie:icomViews.conversations", "messagerie:icomViews.calls"])
+    expect(screen.queryByRole("link", { name: "icomViews.backToFeed" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "icomViews.myProfile" })).toBeNull()
+    expect(view.container.querySelector("style")?.textContent).toContain('.icom-messages-page[data-layout="adaptive"][data-hosted="true"]')
+  })
+
+  it("appels fermés : une seule vue servie, aucune rangée d'onglets", () => {
+    state.callsAvailable = false
+    render(<IcomMessagesPage isMobile={false} />)
+    expect(screen.queryByRole("navigation", { name: "icomViews.navigation" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Ouvrir l’échange" })).toBeTruthy()
+  })
+
+  it.each(["icontact", "actus"])("`?brique=%s` retombe sur les Discussions", (brique) => {
+    state.search = `brique=${brique}`
+    render(<IcomMessagesPage isMobile={false} />)
+    expect(screen.getByRole("link", { name: "messagerie:icomViews.conversations" }).getAttribute("aria-current")).toBe("page")
+    expect(screen.queryByRole("link", { name: "messagerie:icomViews.contacts" })).toBeNull()
+  })
+
+  it("au téléphone, une conversation reste dans la page hébergée, sans barre ni hôte d'appel masqué", () => {
+    const view = render(<IcomMessagesPage isMobile conversationKey="chat:thread-a" />)
+    const page = view.container.querySelector(".icom-messages-page")
+    expect(page?.getAttribute("data-has-detail")).toBe("true")
+    expect(page?.querySelector(".icom-page-detail")).not.toBeNull()
+    expect(screen.getByRole("textbox", { name: "Brouillon" })).toBeTruthy()
+    expect(screen.queryByRole("navigation", { name: "Barre iCom historique" })).toBeNull()
+    expect(state.register).not.toHaveBeenCalled()
+  })
+
+  it("au bureau, la page est l'unique hôte d'appel de la conversation ouverte", () => {
+    state.wide = true
+    render(<IcomMessagesPage isMobile={false} conversationKey="chat:thread-a" />)
+    expect(state.register).toHaveBeenCalledTimes(1)
+    expect(state.register).toHaveBeenLastCalledWith(expect.objectContaining({ id: "icom-agent", scopes: ["personnel"] }))
+  })
+
+  it("la présentation « bricks » déclarée garde la page historique d'antsia.ga, liens de sortie compris", () => {
+    state.adaptive = true
+    state.messagesPresentation = "bricks"
+    const view = render(<IcomMessagesPage isMobile={false} />)
+    expect(view.container.querySelector(".icom-messages-page")?.getAttribute("data-hosted")).toBeNull()
+    expect(screen.getByRole("link", { name: "icomViews.backToFeed" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "messagerie:icomViews.contacts" })).toBeTruthy()
   })
 })

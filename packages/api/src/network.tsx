@@ -19,6 +19,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react"
 
 import type { Id } from "./engine"
+import { resolveEngineMessagesPresentation, type EngineMessagesPresentation } from "./messages-presentation"
 import { migrateNetworkStorage } from "./network-storage-migration"
 
 /** Les adresses de l'application, injectées : aucune surface n'écrit une URL. */
@@ -171,6 +172,13 @@ export type EngineFeedPresentation = "list" | "immersive"
  */
 export type EngineStoriesPresentation = "cards" | "rings"
 
+/**
+ * La PRÉSENTATION DE MESSAGES (`"bricks"` par défaut, `"workspace"` sur déclaration) et sa
+ * dérivation unique (`engineMessagesLayout`) : module pur `messages-presentation.ts`, réexporté
+ * ici avec ses sœurs. Une capacité de présentation, jamais un droit.
+ */
+export { engineMessagesLayout, resolveEngineMessagesPresentation, type EngineMessagesLayout, type EngineMessagesPresentation } from "./messages-presentation"
+
 /** Ce que la publication montre déjà (ADR-0037) : la formule d'offre ne double jamais ses images. */
 export type EnginePostMediaSummary = { count: number; hasVideo: boolean }
 
@@ -220,6 +228,8 @@ export interface NetworkContextValue {
   feedPresentation: EngineFeedPresentation
   /** La présentation de la rangée d'actus, `"cards"` sauf opt-in explicite (ADR-0027). */
   storiesPresentation: EngineStoriesPresentation
+  /** La présentation de Messages, `"bricks"` sauf opt-in explicite (`"workspace"`, Messages dans la coque). */
+  messagesPresentation: EngineMessagesPresentation
   /**
    * Le nom affiché en tête de la coque du téléphone (la marque de l'application) ;
    * `null` : le libellé neutre du moteur (« Réseau »). Un libellé VISUEL, jamais un titre.
@@ -338,6 +348,8 @@ export function NetworkProvider(props: {
   feedPresentation?: EngineFeedPresentation
   /** Opt-in de la rangée d'actus en médaillons (ADR-0027) ; absent = `"cards"` (comportement historique). */
   storiesPresentation?: EngineStoriesPresentation
+  /** Opt-in de Messages hébergé par la coque de l'application ; absent = `"bricks"` (comportement historique). */
+  messagesPresentation?: EngineMessagesPresentation
   /** La marque affichée en tête de la coque du téléphone ; absente = le libellé neutre du moteur. */
   wordmark?: string
   PostOfferRenderer?: EnginePostOfferRenderer
@@ -387,6 +399,7 @@ export function NetworkProvider(props: {
     postPresentation: resolveEnginePostPresentation(props.postPresentation),
     feedPresentation: resolveEngineFeedPresentation(props.feedPresentation),
     storiesPresentation: resolveEngineStoriesPresentation(props.storiesPresentation),
+    messagesPresentation: resolveEngineMessagesPresentation(props.messagesPresentation),
     wordmark: resolveEngineWordmark(props.wordmark),
     PostOfferRenderer: props.PostOfferRenderer,
     PostArticleRenderer: props.PostArticleRenderer,

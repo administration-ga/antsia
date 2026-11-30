@@ -1,6 +1,12 @@
 /** U06 : largeur de contenu APRÈS le rail, jamais une seconde coque d'appel. */
 export const ICOM_WORKSPACE_SPLIT_MIN = 880
 
+/*
+ * Messages dans la coque (`data-hosted`, présentation `"workspace"`) : la page HÉBERGÉE prend la
+ * hauteur que lui donne la coque de l'application, qui réserve elle-même sa barre basse — jamais
+ * la réserve de 96 px de la barre iCom du téléphone (feuille de la messagerie).
+ */
+
 export const ICOM_WORKSPACE_CSS = `
 .icom-messages-page[data-layout="adaptive"] {
   container: icom-workspace / inline-size;
@@ -47,6 +53,10 @@ export const ICOM_WORKSPACE_CSS = `
 }
 .icom-messages-page[data-layout="adaptive"][data-mobile="true"][data-has-detail="true"] .icom-page-heading {
   display: none;
+}
+.icom-messages-page[data-layout="adaptive"][data-hosted="true"] {
+  height: 100%;
+  min-height: 0;
 }
 @container icom-workspace (min-width: ${ICOM_WORKSPACE_SPLIT_MIN}px) {
   .icom-messages-page[data-layout="adaptive"] .icom-page-columns {
