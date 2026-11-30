@@ -249,7 +249,8 @@ export async function resolveVisibleTarget(ctx: MutationCtx, network: Doc<"netwo
     case "diasporaKitResource":
     case "diasporaJobOffer":
     case "diasporaTalentProfile":
-    case "diasporaJobApplication": {
+    case "diasporaJobApplication":
+    case "diasporaPageContact": {
       const owner = await resolveDiasporaTarget(ctx, network, personId, target)
       if (!owner) return notFound()
       return { ...base, ...owner }

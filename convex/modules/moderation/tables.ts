@@ -56,6 +56,8 @@ export const moderationTargetValidator = v.union(
   v.object({ kind: v.literal("diasporaJobOffer"), id: v.id("jobOffers") }),
   v.object({ kind: v.literal("diasporaTalentProfile"), id: v.id("talentProfiles") }),
   v.object({ kind: v.literal("diasporaJobApplication"), id: v.id("jobApplications") }),
+  // IM-06 suite : le premier message d'une prise de contact avec une page, signalable par l'équipe vivante de la page.
+  v.object({ kind: v.literal("diasporaPageContact"), id: v.id("pageContacts") }),
 )
 
 export const moderationTables = {

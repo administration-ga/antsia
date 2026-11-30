@@ -3,6 +3,7 @@
  * IM-06 — prise de contact avec une page DIASPORA.GA (nature `diasporaPageContact`, ADR-0046) :
  * vraies sessions, réglage d'accueil, une seule en cours, idempotence, refus indistinct d'un tiers,
  * acceptation qui ouvre la conversation en voix de page, refus motivé, retrait, clôture.
+ * IM-06 suite : avis neutres à l'équipe vivante et au demandeur ; signalement du premier message.
  */
 import { engineErrorAppRule, engineErrorCode } from "@antsia/social-contracts/errors"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -22,6 +23,9 @@ const MESSAGES = api.modules.contextualMessaging.messages
 const KEY = "5f0c3b8e-2a41-4d7e-9c13-6e2b8a4f1d77"
 const OTHER_KEY = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
 const PAGE_OPTS = { numItems: 20, cursor: null }
+const BELL = api.modules.notifications.bell
+const CASES = api.modules.moderation.cases
+const PREVIEW = api.modules.moderation.reviewProjection.preview
 
 beforeEach(() => {
   vi.stubEnv("CONVEX_CLOUD_URL", "http://127.0.0.1:3210")
@@ -205,5 +209,89 @@ describe("prise de contact avec une page (IM-06)", { timeout: 120_000 }, () => {
     expect(row).toMatchObject({ status: "closed", closedBy: "requester" })
     expect(row?.acceptedAt).toBeUndefined()
     expect(await f.requester.as.query(THREADS.findForObject, { networkId: f.networkId, context: { kind: "diasporaPageContact", id: contactId } })).toBeNull()
+  })
+})
+
+/** Les avis de prise de contact de la cloche d'une personne. */
+async function contactNotices(f: Fixture, who: Fixture["admin"]) {
+  return (await who.as.query(BELL.paginateNotifications, { networkId: f.networkId, paginationOpts: PAGE_OPTS })).page.filter((row) => row.kind.startsWith("page_contact_"))
+}
+
+/** Une modératrice du réseau (rôle posé sur son adhésion), pour trancher un signalement. */
+async function networkModerator(f: Fixture) {
+  const moderator = await member(f.t, f.networkId, "moderatrice", "Rose MBOUMBA")
+  await f.t.run(async (ctx) => {
+    const row = await ctx.db.query("networkMemberships").withIndex("by_network_and_person", (q) => q.eq("networkId", f.networkId).eq("personId", moderator.personId)).unique()
+    if (!row) throw new Error("Adhésion de fixture absente")
+    await ctx.db.patch(row._id, { role: "network_moderator" })
+  })
+  return moderator
+}
+
+describe("prise de contact — avis et signalement (IM-06 suite)", { timeout: 120_000 }, () => {
+  it("l'équipe vivante est avisée de l'arrivée, le demandeur de l'acceptation : sans motif, message ni nom ; rien au tiers ni au demandeur pour son propre envoi", async () => {
+    const f = await fixture()
+    await openToContacts(f)
+    const { contactId } = await f.requester.as.mutation(PC.createPageContact, sendArgs(f))
+    // Rejouer l'envoi n'avise pas une seconde fois.
+    await f.requester.as.mutation(PC.createPageContact, sendArgs(f))
+    const team = await contactNotices(f, f.admin)
+    expect(team).toHaveLength(1)
+    expect(team[0]).toMatchObject({ kind: "page_contact_received", actor: null, subject: null, serviceNotice: { audience: "provider", requestId: null, pageHandle: "association-test" } })
+    for (const secret of ["adhérer", "membership", "Awa", "awa"]) expect(JSON.stringify(team[0])).not.toContain(secret)
+    expect(await contactNotices(f, f.requester)).toEqual([])
+    expect(await contactNotices(f, f.outsider)).toEqual([])
+    // La destination typée : l'équipe ouvre l'onglet « Prises de contact » de la page (sujet générique).
+    const rows = await f.t.run(async (ctx) => (await ctx.db.query("notifications").take(50)).filter((row) => row.kind.startsWith("page_contact_")))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ recipientPersonId: f.admin.personId, subjectPageContactId: contactId })
+    expect(rows[0]?.actorPersonId).toBeUndefined()
+
+    await f.admin.as.mutation(PC.acceptPageContact, { networkId: f.networkId, contactId })
+    const mine = await contactNotices(f, f.requester)
+    expect(mine).toHaveLength(1)
+    expect(mine[0]).toMatchObject({ kind: "page_contact_accepted", actor: null, serviceNotice: { audience: "requester", requestId: null, pageHandle: "association-test" } })
+    expect(JSON.stringify(mine[0])).not.toContain("Nadia")
+    expect(JSON.stringify(mine[0])).not.toContain("nadia")
+    // L'équipe n'est pas avisée de son propre geste.
+    expect((await contactNotices(f, f.admin)).map((row) => row.kind)).toEqual(["page_contact_received"])
+  })
+
+  it("déclinée : le demandeur est avisé une fois, sans le motif ; un ancien signataire ne lit plus l'avis d'arrivée", async () => {
+    const f = await fixture()
+    await openToContacts(f)
+    const { contactId } = await f.requester.as.mutation(PC.createPageContact, sendArgs(f))
+    await f.admin.as.mutation(PC.declinePageContact, { networkId: f.networkId, contactId, reason: "out_of_scope" })
+    const mine = await contactNotices(f, f.requester)
+    expect(mine.map((row) => row.kind)).toEqual(["page_contact_declined"])
+    expect(JSON.stringify(mine[0])).not.toContain("out_of_scope")
+    // Le signataire retiré de l'équipe ne voit plus l'avis d'arrivée (relu à la lecture de la cloche).
+    await f.t.run(async (ctx) => {
+      const row = await ctx.db.query("pageSignatories").withIndex("by_page_person", (q) => q.eq("pageId", f.pageId).eq("personId", f.admin.personId)).first()
+      if (row) await ctx.db.delete(row._id)
+    })
+    expect((await contactNotices(f, f.admin))[0]?.serviceNotice ?? null).toBeNull()
+  })
+
+  it("signalement : l'équipe signale le premier message ; la modération en lit un extrait borné, et le retrait décline la prise de contact en attente", async () => {
+    const f = await fixture()
+    await openToContacts(f)
+    const moderator = await networkModerator(f)
+    const { contactId } = await f.requester.as.mutation(PC.createPageContact, sendArgs(f))
+    const target = { kind: "diasporaPageContact" as const, id: contactId }
+    // Ni le demandeur ni un tiers ne signalent ce message : refus indistinct.
+    expect(await codeOf(f.outsider.as.mutation(CASES.report, { networkId: f.networkId, target, reason: "harassment" }))).toBe("notFound")
+    expect(await codeOf(f.requester.as.mutation(CASES.report, { networkId: f.networkId, target, reason: "harassment" }))).toBe("notFound")
+    const { reportId } = await f.admin.as.mutation(CASES.report, { networkId: f.networkId, target, reason: "harassment" })
+    const report = await f.t.run(async (ctx) => await ctx.db.get(reportId))
+    expect(report).toMatchObject({ targetKind: "diasporaPageContact", ownerPersonId: f.requester.personId })
+    const preview = await moderator.as.query(PREVIEW, { networkId: f.networkId, reportId })
+    expect(preview).toMatchObject({ kind: "diasporaPageContact", available: true, title: null, body: "Bonjour, je voudrais adhérer à l'association." })
+    expect(JSON.stringify(preview)).not.toContain("Awa")
+    await moderator.as.mutation(CASES.decide, { networkId: f.networkId, reportId, decision: "actioned", reason: "Retrait après examen contradictoire.", sanctions: [] })
+    const row = await f.t.run(async (ctx) => await ctx.db.get(contactId))
+    expect(row?.status).toBe("declined")
+    expect(row?.declineReason).toBeUndefined()
+    expect((await f.admin.as.query(PC.pageContactsForPage, { networkId: f.networkId, pageId: f.pageId, paginationOpts: PAGE_OPTS })).page).toEqual([])
   })
 })

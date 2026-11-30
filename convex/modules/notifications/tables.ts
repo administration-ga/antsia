@@ -58,6 +58,16 @@ export const DIASPORA_SERVICE_NOTIFICATION_KINDS = [
   "association_membership_removed",
   /** L'auteur d'un avis : la page lui a répondu (réponse publiée). */
   "service_review_replied",
+  /**
+   * IM-06 suite (30/11/2026) — équipe vivante de la page (signataires, vingt au plus) : une prise de
+   * contact est arrivée. Ni motif, ni message, ni nom du demandeur : l'onglet « Prises de contact »
+   * de la gestion de la page les montre, sous sa garde.
+   */
+  "page_contact_received",
+  /** IM-06 suite — demandeur : l'équipe a accepté sa prise de contact (jamais le nom du signataire). */
+  "page_contact_accepted",
+  /** IM-06 suite — demandeur : l'équipe a décliné sa prise de contact (le motif fermé se lit sur la fiche, jamais dans l'avis). */
+  "page_contact_declined",
 ] as const
 
 export type DiasporaServiceNotificationKind = (typeof DIASPORA_SERVICE_NOTIFICATION_KINDS)[number]
@@ -152,6 +162,8 @@ export const notificationSubjectValidator = v.union(
   v.object({ serviceRequest: v.id("serviceRequests") }),
   v.object({ associationMembership: v.id("associationMemberships") }),
   v.object({ serviceReview: v.id("serviceReviews") }),
+  // IM-06 suite : la prise de contact avec une page (référence seule).
+  v.object({ pageContact: v.id("pageContacts") }),
   // Tranche `diaspora` (vie communautaire) : question, réponse et mission d'entraide, mentorat, candidature, ressource du kit.
   v.object({ aidQuestion: v.id("aidQuestions") }),
   v.object({ aidAnswer: v.id("aidAnswers") }),
@@ -193,6 +205,8 @@ export const notificationsTables = {
     subjectServiceRequestId: v.optional(v.id("serviceRequests")),
     subjectAssociationMembershipId: v.optional(v.id("associationMemberships")),
     subjectServiceReviewId: v.optional(v.id("serviceReviews")),
+    /** IM-06 suite : la prise de contact avec une page désignée (référence seule). */
+    subjectPageContactId: v.optional(v.id("pageContacts")),
     /** Tranche `diaspora` (vie communautaire) : l'objet désigné par l'avis (références seules). */
     subjectAidQuestionId: v.optional(v.id("aidQuestions")),
     subjectAidAnswerId: v.optional(v.id("aidAnswers")),
