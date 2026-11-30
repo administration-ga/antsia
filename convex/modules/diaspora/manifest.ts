@@ -120,6 +120,8 @@ export const DIASPORA_SLICE_MANIFEST = {
   featureFiles: {
     "arrivalKit.ts": "arrivalKit",
     "arrivalKitTables.ts": "arrivalKit",
+    // AS-09 (antsia#179) : l'annonce aux adhérents vit dans le groupe de l'association.
+    "associationAnnouncements.ts": "groupsAndEvents",
     "associationEventRules.ts": "groupsAndEvents",
     "associationGroups.ts": "groupsAndEvents",
     "associations.ts": "pages",
