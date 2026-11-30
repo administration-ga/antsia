@@ -141,6 +141,8 @@ import type * as modules_diaspora_moderationTargets from "../modules/diaspora/mo
 import type * as modules_diaspora_mutualAid from "../modules/diaspora/mutualAid.js";
 import type * as modules_diaspora_mutualAidTables from "../modules/diaspora/mutualAidTables.js";
 import type * as modules_diaspora_networkSettings from "../modules/diaspora/networkSettings.js";
+import type * as modules_diaspora_pageContacts from "../modules/diaspora/pageContacts.js";
+import type * as modules_diaspora_pageContactsTables from "../modules/diaspora/pageContactsTables.js";
 import type * as modules_diaspora_pilotMetrics from "../modules/diaspora/pilotMetrics.js";
 import type * as modules_diaspora_pilotMetricsTables from "../modules/diaspora/pilotMetricsTables.js";
 import type * as modules_diaspora_profile from "../modules/diaspora/profile.js";
@@ -669,6 +671,8 @@ declare const fullApi: ApiFromModules<{
   "modules/diaspora/mutualAid": typeof modules_diaspora_mutualAid;
   "modules/diaspora/mutualAidTables": typeof modules_diaspora_mutualAidTables;
   "modules/diaspora/networkSettings": typeof modules_diaspora_networkSettings;
+  "modules/diaspora/pageContacts": typeof modules_diaspora_pageContacts;
+  "modules/diaspora/pageContactsTables": typeof modules_diaspora_pageContactsTables;
   "modules/diaspora/pilotMetrics": typeof modules_diaspora_pilotMetrics;
   "modules/diaspora/pilotMetricsTables": typeof modules_diaspora_pilotMetricsTables;
   "modules/diaspora/profile": typeof modules_diaspora_profile;
