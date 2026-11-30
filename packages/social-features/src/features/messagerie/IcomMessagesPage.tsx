@@ -6,8 +6,12 @@
  * pilule ; les conversations de boutique et les mises en relation vivent dans iCom Pro.
  * CH-817 : une application qui ne propose pas d'appel (`useCallsAvailable()`) ne sert pas la vue
  * Appels ; `?brique=iappel` y retombe sur Conversations.
+ * Messages dans la coque (30/11/2026) : sous la présentation `"workspace"` déclarée
+ * (`engineMessagesLayout`, `hosted`), la page est HÉBERGÉE par la coque de l'application —
+ * liste et détail selon la largeur, ni barre iCom ni lien de sortie, ni Statuts ni Contacts ;
+ * une seule vue servie, aucune rangée d'onglets.
  */
-import { useCallsAvailable, useNetwork, useNetworkNavigationLayout, useRoutes } from "@antsia/api/network"
+import { useCallsAvailable, useNetwork, useRoutes } from "@antsia/api/network"
 import { Link, usePathname, useRouter, useSearchParams } from "@antsia/api/routing"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
@@ -38,6 +42,7 @@ import type { MessagerieNav } from "./messagerie-views"
 import { useInfosPanneau } from "./use-infos-panneau"
 import { ICOM_WORKSPACE_CSS } from "./icom-workspace-styles"
 import { useIcomWorkspaceWide } from "./use-icom-workspace"
+import { useMessagesPageLayout } from "./use-messages-layout"
 
 /** Identité du dock existant : seule sa surface change, jamais la session d'appel. */
 const CALL_HOST_ID = "icom-agent"
@@ -62,7 +67,8 @@ export function IcomMessagesPage({ conversationKey = null, compose, isMobile, co
 }) {
 	const { t } = useTranslation("messagerie")
 	const { networkId, personId } = useNetwork()
-	const { adaptive } = useNetworkNavigationLayout()
+	// La géométrie adaptative RETENUE (destinations, U06) ou la page hébergée : liste et détail selon la largeur.
+	const { workspace, hosted } = useMessagesPageLayout()
 	const routes = useRoutes()
 	const router = useRouter()
 	const pathname = usePathname()
@@ -74,7 +80,8 @@ export function IcomMessagesPage({ conversationKey = null, compose, isMobile, co
 	const hasDetail = conversationKey !== null || compose !== undefined
 	const rawView = searchParams.get(ICOM_BRIQUE_PARAM)
 	const callsAvailable = useCallsAvailable()
-	const view = servedIcomView(hasDetail && rawView === null ? readListState(scope).view : icomViewFromBrique(rawView, callsAvailable), callsAvailable)
+	const view = servedIcomView(hasDetail && rawView === null ? readListState(scope).view : icomViewFromBrique(rawView, callsAvailable, hosted), callsAvailable, hosted)
+	const servedViews = servedIcomViews(callsAvailable, hosted)
 	const base = routes.messages()
 	const commercialId = conversationKey ? parseCommercialKey(conversationKey) : null
 	const contextualId = conversationKey ? parseContextualConversationKey(conversationKey) : null
@@ -99,9 +106,9 @@ export function IcomMessagesPage({ conversationKey = null, compose, isMobile, co
 		back: () => router.push(icomSpaceHref(space, readListState(scope).view, base), { scroll: false }),
 	}), [router, base, scope, space])
 	const [callHost, setCallHost] = useState<HTMLDivElement | null>(null)
-	const [workspace, setWorkspace] = useState<HTMLElement | null>(null)
-	const workspaceWide = useIcomWorkspaceWide(workspace, adaptive)
-	const callHostVisible = !adaptive || hasDetail || workspaceWide
+	const [workspaceElement, setWorkspace] = useState<HTMLElement | null>(null)
+	const workspaceWide = useIcomWorkspaceWide(workspaceElement, workspace)
+	const callHostVisible = !workspace || hasDetail || workspaceWide
 	const callMode = useCallHostMode(CALL_HOST_ID)
 	useEffect(() => {
 		if (isMobile || !callHost || !callHostVisible) return
@@ -121,18 +128,19 @@ export function IcomMessagesPage({ conversationKey = null, compose, isMobile, co
 		/>
 		: <div className="icom-page-empty"><h2>{t("icomViews.chooseConversation")}</h2><p>{t("icomViews.chooseConversationBody")}</p></div>
 
-	if (!adaptive && isMobile && hasDetail) return <><MessagerieStyles /><div><div className="msg-panel" data-variant="page" data-fill="screen" data-open="true">{detail}</div></div></>
+	if (!workspace && isMobile && hasDetail) return <><MessagerieStyles /><div><div className="msg-panel" data-variant="page" data-fill="screen" data-open="true">{detail}</div></div></>
 
 	return <>
 		<MessagerieStyles />
-		{adaptive ? <style>{ICOM_WORKSPACE_CSS}</style> : null}
-		<section ref={setWorkspace} className="icom-messages-page" data-layout={adaptive ? "adaptive" : undefined} data-space={pro === undefined ? undefined : space} data-has-detail={hasDetail ? "true" : "false"} data-mobile={isMobile ? "true" : "false"} aria-label={spaceTitle}>
-			<header className="icom-page-heading">{pro === undefined ? <h1>{spaceTitle}</h1> : <IcomSpaceHeading space={space} title={spaceTitle} personalHref={icomSpaceHref("personnel", view, base)} proHref={icomSpaceHref("pro", view, base)} />}<div className="icom-page-heading-links"><Link href={routes.home()}>{t("icomViews.backToFeed")}</Link>{routes.me ? <Link href={routes.me()}>{t("icomViews.myProfile")}</Link> : null}</div></header>
+		{workspace ? <style>{ICOM_WORKSPACE_CSS}</style> : null}
+		<section ref={setWorkspace} className="icom-messages-page" data-layout={workspace ? "adaptive" : undefined} data-hosted={hosted ? "true" : undefined} data-space={pro === undefined ? undefined : space} data-has-detail={hasDetail ? "true" : "false"} data-mobile={isMobile ? "true" : "false"} aria-label={spaceTitle}>
+			<header className="icom-page-heading">{pro === undefined ? <h1>{spaceTitle}</h1> : <IcomSpaceHeading space={space} title={spaceTitle} personalHref={icomSpaceHref("personnel", view, base)} proHref={icomSpaceHref("pro", view, base)} />}{hosted ? null : <div className="icom-page-heading-links"><Link href={routes.home()}>{t("icomViews.backToFeed")}</Link>{routes.me ? <Link href={routes.me()}>{t("icomViews.myProfile")}</Link> : null}</div>}</header>
 			<div className="icom-page-columns">
 				<aside className="icom-page-list" aria-label={t("icomViews.navigation")}>
-					<nav className="icom-page-navigation" aria-label={t("icomViews.navigation")}>
-						{servedIcomViews(callsAvailable).map((item) => <Link key={item.id} href={pro === undefined ? icomViewHref(item.id, base) : icomSpaceHref(space, item.id, base)} aria-current={view === item.id ? "page" : undefined} onClick={() => writeListState(scope, { view: item.id })}>{t(item.labelKey)}{item.id === "appels" && voicemailBadge !== null ? <span className="msg-badge icom-view-badge"><span aria-hidden="true">{voicemailBadge.badge}</span><span className="sr-only">{voicemailBadge.label}</span></span> : null}</Link>)}
-					</nav>
+					{/* Une seule vue servie (page hébergée, appels fermés) : aucune rangée d'onglets. */}
+					{servedViews.length > 1 ? <nav className="icom-page-navigation" aria-label={t("icomViews.navigation")}>
+						{servedViews.map((item) => <Link key={item.id} href={pro === undefined ? icomViewHref(item.id, base) : icomSpaceHref(space, item.id, base)} aria-current={view === item.id ? "page" : undefined} onClick={() => writeListState(scope, { view: item.id })}>{t(item.labelKey)}{item.id === "appels" && voicemailBadge !== null ? <span className="msg-badge icom-view-badge"><span aria-hidden="true">{voicemailBadge.badge}</span><span className="sr-only">{voicemailBadge.label}</span></span> : null}</Link>)}
+					</nav> : null}
 					<div className="msg-panel" data-variant="page" data-open="true">
 						{invitation !== null ? <MessagerieGroupeInvite token={lireJetonInvitationGroupe(searchParams.toString())} onClose={() => router.replace(hrefSansInvitationGroupe(pathname, searchParams.toString()), { scroll: false })} onJoined={(threadId) => router.replace(conversationHref(groupeKey(threadId), base) ?? base)} />
 						: space === "pro" && pro !== undefined && view === "conversations" ? pro.renderConversations(proActivity)
@@ -147,12 +155,12 @@ export function IcomMessagesPage({ conversationKey = null, compose, isMobile, co
 					</div>
 				</aside>
 				{/* En adaptatif, le détail garde sa place React au seuil téléphone/tablette. */}
-				{adaptive || !isMobile ? <div className="msg-panel icom-page-detail" data-variant="page" data-fill={isMobile ? "screen" : undefined} data-open="true" data-call={!isMobile && callMode !== "none" ? callMode : undefined}>
+				{workspace || !isMobile ? <div className="msg-panel icom-page-detail" data-variant="page" data-fill={isMobile ? "screen" : undefined} data-open="true" data-call={!isMobile && callMode !== "none" ? callMode : undefined}>
 					<div className="icom-call-host" data-pose="medium" ref={setCallHost} />
 					{detail}
 				</div> : null}
 			</div>
 		</section>
-		{isMobile && !adaptive ? <><ReseauMobileStyles /><IcomMobileTabBar active={ICOM_VIEWS.find((item) => item.id === view)?.brique ?? "ichat"} badges={{ unreadMessages: nonLus.total.total, unheardVoicemails }} /></> : null}
+		{isMobile && !workspace ? <><ReseauMobileStyles /><IcomMobileTabBar active={ICOM_VIEWS.find((item) => item.id === view)?.brique ?? "ichat"} badges={{ unreadMessages: nonLus.total.total, unheardVoicemails }} /></> : null}
 	</>
 }

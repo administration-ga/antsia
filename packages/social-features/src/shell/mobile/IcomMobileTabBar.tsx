@@ -1,4 +1,4 @@
-// Réécrit d'après socle/packages/agent-features/src/features/messagerie/IcomMobileTabBar.tsx @ ad2e7fdc2 — barre déplacée dans la coque (`shell/mobile/`) ; sans le menu principal de l'espace agent (`EspaceMobileVoletsRow`, volets iProfil · iRéseau · iBoîte · iCom) ni `personal-nav` : le premier emplacement est un LIEN vers l'accueil du réseau (`useRoutes().home()`), là où vivent sa barre et son menu, au lieu de basculer la barre ; seuil mobile `MOBILE_ONLY_CLASS` de `@antsia/ui/overlay` ; adresses des briques composées depuis la base injectée (`useRoutes().messages()`) ; libellés et pastilles traduits (`icomMobileTabText`, `icomMobileBadge`, clés `icomMobileTabBar.*`) ; mêmes props (`active`, `badges`), mêmes repères (`data-mobile-nav`, `data-icom-mobile-nav`) et mêmes classes de géométrie (`.esp-reseau-tabbar`, `.rm-*`) ; IC-02 : pastille des messages vocaux non écoutés sur iAppel (`badges.unheardVoicemails`) ; CH-817 : iAppel absent de la barre quand l'application ne propose pas d'appel (`useCallsAvailable()`, `visibleIcomMobileSubtabs`).
+// Réécrit d'après socle/packages/agent-features/src/features/messagerie/IcomMobileTabBar.tsx @ ad2e7fdc2 — barre déplacée dans la coque (`shell/mobile/`) ; sans le menu principal de l'espace agent (`EspaceMobileVoletsRow`, volets iProfil · iRéseau · iBoîte · iCom) ni `personal-nav` : le premier emplacement est un LIEN vers l'accueil du réseau (`useRoutes().home()`), là où vivent sa barre et son menu, au lieu de basculer la barre ; seuil mobile `MOBILE_ONLY_CLASS` de `@antsia/ui/overlay` ; adresses des briques composées depuis la base injectée (`useRoutes().messages()`) ; libellés et pastilles traduits (`icomMobileTabText`, `icomMobileBadge`, clés `icomMobileTabBar.*`) ; mêmes props (`active`, `badges`), mêmes repères (`data-mobile-nav`, `data-icom-mobile-nav`) et mêmes classes de géométrie (`.esp-reseau-tabbar`, `.rm-*`) ; IC-02 : pastille des messages vocaux non écoutés sur iAppel (`badges.unheardVoicemails`) ; CH-817 : iAppel absent de la barre quand l'application ne propose pas d'appel (`useCallsAvailable()`, `visibleIcomMobileSubtabs`). ; Messages dans la coque (30/11/2026) : la barre lit la dérivation de la messagerie (`useMessagesLayout()`) — vues (`views`) au lieu de `navigation === "destinations"`, et aucune barre quand Messages tient en espace de travail (`workspace` : destinations adaptatives, ou page hébergée par la coque de l'application).
 "use client"
 
 /**
@@ -28,7 +28,7 @@
  * barre se rendrait en cinq liens empilés, sans icônes ni pastilles.
  */
 
-import { useCallsAvailable, useNetwork, useRoutes } from "@antsia/api/network"
+import { useCallsAvailable, useRoutes } from "@antsia/api/network"
 import { Link } from "@antsia/api/routing"
 import { Icon } from "@antsia/ui"
 import { MOBILE_ONLY_CLASS } from "@antsia/ui/overlay"
@@ -43,6 +43,7 @@ import {
   type IcomMobileBrique,
 } from "../../features/messagerie/icom-mobile-tabs"
 import { ICOM_VIEWS } from "../../features/messagerie/icom-views"
+import { useMessagesLayout } from "../../features/messagerie/use-messages-layout"
 
 export interface IcomMobileTabBarProps {
   /** La brique affichée — le retour (`menu_principal`) n'est jamais actif. */
@@ -54,8 +55,8 @@ export interface IcomMobileTabBarProps {
 export function IcomMobileTabBar({ active, badges }: IcomMobileTabBarProps) {
   const { t } = useTranslation("messagerie")
   const routes = useRoutes()
-  const { navigation, navigationLayout } = useNetwork()
-  const destinations = navigation === "destinations"
+  // Vues (destinations, ou page hébergée) et espace de travail : la dérivation unique de la messagerie.
+  const { views: destinations, workspace } = useMessagesLayout()
   // CH-817 : une application sans appels ne montre pas iAppel (la couche qui REÇOIT un appel reste montée).
   const callsAvailable = useCallsAvailable()
   const bases = { home: routes.home(), messages: routes.messages() }
@@ -71,8 +72,9 @@ export function IcomMobileTabBar({ active, badges }: IcomMobileTabBarProps) {
   }, [active])
 
   // U02 : l'application fournit la navigation globale et les vues iCom
-  // restent en tête de liste. Deux barres fixes se recouvriraient.
-  if (destinations && navigationLayout === "adaptive") return null
+  // restent en tête de liste. Deux barres fixes se recouvriraient. Messages
+  // hébergé par la coque de l'application (`"workspace"`) : sa barre à elle.
+  if (workspace) return null
 
   return (
     <nav

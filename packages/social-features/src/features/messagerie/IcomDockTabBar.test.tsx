@@ -53,3 +53,21 @@ describe("IcomDockTabBar", () => {
 		expect(onSelect).toHaveBeenCalledWith("icontact")
 	})
 })
+
+describe("IcomDockTabBar — Messages hébergé par la coque de l'application (« workspace »)", () => {
+	it("appels proposés : les vues de la page, Discussions et Appels — ni Statuts ni Relations", () => {
+		renderWithEngine(<IcomDockTabBar activeTab="ichat" voicemailBadge={null} onSelect={vi.fn()} />, { callsAvailable: true, messagesPresentation: "workspace" })
+		expect(tabNames()).toEqual(["Conversations", "Appels"])
+	})
+
+	it("appels fermés : la seule vue des conversations", () => {
+		renderWithEngine(<IcomDockTabBar activeTab="ichat" voicemailBadge={BADGE} onSelect={vi.fn()} />, { callsAvailable: false, messagesPresentation: "workspace" })
+		expect(tabNames()).toEqual(["Conversations"])
+		expect(screen.queryByText("3 messages vocaux non écoutés")).toBeNull()
+	})
+
+	it("la présentation « bricks » déclarée garde les quatre briques d'antsia.ga", () => {
+		renderWithEngine(<IcomDockTabBar activeTab="ichat" voicemailBadge={null} onSelect={vi.fn()} />, { messagesPresentation: "bricks" })
+		expect(tabNames()).toEqual(["iChat", "Statuts", "iAppel", "Relations"])
+	})
+})
