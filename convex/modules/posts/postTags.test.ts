@@ -56,6 +56,31 @@ async function expectParity(t: T, postId: Id<"posts">) {
 }
 
 describe("SD-12 — l'index des mots-dièse suit la publication", () => {
+  it("le contrôle interne compte une ligne manquante, un doublon ou un orphelin et ne les modifie pas", async () => {
+    const { t, root, author } = await fixture()
+    const sample = () => t.query(internal.migrations.checkPostTagSample, {})
+    expect(await sample()).toEqual({ postsChecked: 0, rowsChecked: 0, mismatches: 0 })
+    const { postId } = await author.as.mutation(POSTS.publish, { networkId: root, body: "#accueil #entraide" })
+    expect(await sample()).toEqual({ postsChecked: 1, rowsChecked: 2, mismatches: 0 })
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query("postTags").withIndex("by_post", (q) => q.eq("postId", postId)).first()
+      if (!row) throw new Error("Ligne attendue avant le contrôle")
+      await ctx.db.delete(row._id)
+    })
+    expect(await sample()).toEqual({ postsChecked: 1, rowsChecked: 1, mismatches: 1 })
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query("postTags").withIndex("by_post", (q) => q.eq("postId", postId)).unique()
+      if (!row) throw new Error("Ligne attendue dans l'échantillon")
+      const { networkId, onRoot, tag, publishedAt } = row
+      await ctx.db.insert("postTags", { postId, networkId, onRoot, tag, publishedAt })
+    })
+    expect(await sample()).toEqual({ postsChecked: 1, rowsChecked: 2, mismatches: 1 })
+    await t.run(async (ctx) => { await ctx.db.delete(postId) })
+    const orphaned = { postsChecked: 0, rowsChecked: 2, mismatches: 1 }
+    expect(await sample()).toEqual(orphaned)
+    expect(await sample()).toEqual(orphaned)
+  })
+
   it("publier, modifier, retirer puis rétablir : les lignes suivent les mots-dièse de la publication", async () => {
     const { t, root, author } = await fixture()
     const { postId } = await author.as.mutation(POSTS.publish, { networkId: root, body: "Rentrée #Rare et #numérique" })

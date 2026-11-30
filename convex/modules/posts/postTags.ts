@@ -18,7 +18,7 @@
 import { HASHTAG_MAX_PER_POST, isTagIndexable } from "@antsia/social-domain/richText"
 
 import type { Doc, Id } from "../../_generated/dataModel"
-import type { MutationCtx } from "../../_generated/server"
+import type { MutationCtx, QueryCtx } from "../../_generated/server"
 
 /**
  * Lignes écrites relues pour une publication : dix mots au plus (`HASHTAG_MAX_PER_POST`), avec
@@ -38,6 +38,34 @@ export function desiredPostTags(post: Doc<"posts"> | null): PostTagRow[] {
 
 function sameRow(row: Doc<"postTags">, wanted: PostTagRow): boolean {
   return row.networkId === wanted.networkId && row.onRoot === wanted.onRoot && row.tag === wanted.tag && row.publishedAt === wanted.publishedAt
+}
+
+/** Contrôle de livraison en lecture seule. Sonder aussi l'index permet de détecter les lignes orphelines. */
+export async function inspectPostTagSample(ctx: QueryCtx) {
+  const sampleSize = 8
+  const [firstPosts, lastPosts, firstRows, lastRows] = await Promise.all([
+    ctx.db.query("posts").order("asc").take(sampleSize),
+    ctx.db.query("posts").order("desc").take(sampleSize),
+    ctx.db.query("postTags").order("asc").take(sampleSize),
+    ctx.db.query("postTags").order("desc").take(sampleSize),
+  ])
+  const cachedPosts = new Map([...firstPosts, ...lastPosts].map((post) => [post._id, post]))
+  const ids = new Set([...cachedPosts.keys(), ...firstRows.map((row) => row.postId), ...lastRows.map((row) => row.postId)])
+  let postsChecked = 0
+  let rowsChecked = 0
+  let mismatches = 0
+  for (const id of ids) {
+    const post = cachedPosts.get(id) ?? await ctx.db.get(id)
+    if (post) postsChecked += 1
+    const wanted = desiredPostTags(post)
+    // Une ligne supplémentaire suffit à repérer un excédent, même sur un index incohérent.
+    const written = await ctx.db.query("postTags").withIndex("by_post", (q) => q.eq("postId", id)).take(HASHTAG_MAX_PER_POST + 1)
+    rowsChecked += written.length
+    if (written.length !== wanted.length || !wanted.every((tag) => written.some((row) => sameRow(row, tag)))) {
+      mismatches += 1
+    }
+  }
+  return { postsChecked, rowsChecked, mismatches }
 }
 
 /**
