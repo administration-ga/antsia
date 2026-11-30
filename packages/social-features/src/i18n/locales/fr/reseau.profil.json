@@ -71,13 +71,13 @@
       "followFailed": "L'action a échoué.",
       "unpinned": "Publication désépinglée.",
       "unpinFailed": "Le désépinglage a échoué.",
-      "muted": "Les publications de {{name}} ne s'affichent plus dans votre fil.",
-      "unmuted": "Les publications de {{name}} reviennent dans votre fil.",
+      "muted": "Les publications {{name, de}} ne s’affichent plus dans votre fil.",
+      "unmuted": "Les publications {{name, de}} reviennent dans votre fil.",
       "muteFailed": "La sourdine n'a pas pu être enregistrée."
     },
     "overflow": {
-      "trigger": "Autres actions sur le profil de {{name}}",
-      "menu": "Actions sur le profil de {{name}}",
+      "trigger": "Autres actions sur le profil {{name, de}}",
+      "menu": "Actions sur le profil {{name, de}}",
       "mute": {
         "label": "Mettre en sourdine",
         "hint": "Ses publications quittent votre fil de ce réseau. Rien ne lui est signalé, et vous pouvez toujours vous écrire."

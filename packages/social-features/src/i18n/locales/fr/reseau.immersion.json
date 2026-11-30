@@ -1,7 +1,7 @@
 {
   "immersiveFeed": {
     "label": "Fil en immersion, une publication par écran",
-    "slotLabel": "Publication de {{name}}",
+    "slotLabel": "Publication {{name, de}}",
     "keyboardHint": "Flèches haut et bas, ou Page précédente et Page suivante : publication précédente ou suivante. Une publication plus longue que l'écran défile d'abord.",
     "loading": "Chargement des publications…",
     "loadingMore": "Chargement de la suite…",

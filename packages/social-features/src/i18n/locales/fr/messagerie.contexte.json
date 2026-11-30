@@ -56,7 +56,7 @@
     },
     "voice": {
       "page": "Vous écrivez au nom de la page : {{counterpart}} voit la page, jamais votre nom.",
-      "facingPage": "Vous échangez avec l'équipe de {{page}}, qui vous répond d'une seule voix.",
+      "facingPage": "Vous échangez avec l’équipe {{page, de}}, qui vous répond d’une seule voix.",
       "person": "Vous écrivez sous votre nom publié."
     },
     "unavailable": "Cette conversation n'est pas disponible.",

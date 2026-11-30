@@ -138,7 +138,7 @@
   "mobile.mediaDiscovery.failed": "Les médias sont indisponibles. Réessayez ou revenez à Explorer.",
   "mobile.mediaDiscovery.retry": "Réessayer",
   "mobile.mediaDiscovery.end": "Vous avez vu tous les médias accessibles dans cette sélection.",
-  "mobile.mediaDiscovery.open": "Ouvrir la publication de {{name}}",
+  "mobile.mediaDiscovery.open": "Ouvrir la publication {{name, de}}",
   "mobile.mediaDiscovery.video": "Vidéo",
   "mobile.mediaDiscovery.image": "Photo",
   "mobile.mediaDiscovery.list": "Vue liste",

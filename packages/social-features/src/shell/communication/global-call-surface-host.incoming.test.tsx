@@ -116,7 +116,7 @@ describe("appel entrant au téléphone (P18b, A05)", () => {
 		state.primary = RINGING
 		renderWithEngine(<GlobalCallSurfaceHost />)
 
-		const dialog = screen.getByRole("dialog", { name: "Appel entrant de Awa" })
+		const dialog = screen.getByRole("dialog", { name: "Appel entrant d’Awa" })
 		expect(dialog).toHaveAttribute("aria-modal", "true")
 		expect(dialog).toContainElement(screen.getByTestId("incoming-card"))
 		expect(dialog.parentElement).toBe(document.body)
@@ -124,7 +124,7 @@ describe("appel entrant au téléphone (P18b, A05)", () => {
 
 		fireEvent.keyDown(document, { key: "Escape" })
 
-		expect(screen.getByRole("dialog", { name: "Appel entrant de Awa" })).toBeInTheDocument()
+		expect(screen.getByRole("dialog", { name: "Appel entrant d’Awa" })).toBeInTheDocument()
 		expect(state.dismiss).not.toHaveBeenCalled()
 		expect(state.declined).not.toHaveBeenCalled()
 	})
@@ -136,7 +136,7 @@ describe("appel entrant au téléphone (P18b, A05)", () => {
 		const region = announcer()
 		expect(region).not.toBeNull()
 		expect(region).toHaveAttribute("aria-live", "polite")
-		expect(region?.textContent).toBe("Appel entrant de Awa")
+		expect(region?.textContent).toBe("Appel entrant d’Awa")
 
 		state.primary = null
 		act(() => {
@@ -157,7 +157,7 @@ describe("appel entrant au bureau (P18b, A05)", () => {
 		expect(screen.getByTestId("banner")).toBeInTheDocument()
 		expect(screen.queryByRole("dialog")).toBeNull()
 		expect(document.activeElement).toBe(before)
-		expect(announcer()?.textContent).toBe("Appel vidéo entrant de Awa")
+		expect(announcer()?.textContent).toBe("Appel vidéo entrant d’Awa")
 	})
 
 	it("la région d'annonce disparaît avec l'hôte", () => {

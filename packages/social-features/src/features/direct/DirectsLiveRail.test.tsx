@@ -23,7 +23,7 @@ describe("rail F3c", () => {
     const { container } = render(tree())
     fireEvent.click(screen.getByRole("button", { name: "Voir plus" }))
     expect(screen.getByRole("link", { name: /Recette/ })).toHaveAttribute("href", "/room/network-a")
-    expect(screen.getByRole("link", { name: "Profil de Awa" })).toHaveAttribute("href", "/person/awa")
+    expect(screen.getByRole("link", { name: "Profil d’Awa" })).toHaveAttribute("href", "/person/awa")
     expect(container.querySelector("a a")).toBeNull()
   })
   it("efface la fenêtre lors du changement de réseau et masque les cartes en erreur", () => {

@@ -1,6 +1,7 @@
 import type { api } from "@antsia/api/engine"
 import { parseCommerceRef } from "@antsia/social-domain/commerce/primitives"
 import type { FunctionReturnType } from "convex/server"
+import { interpolateNative } from "./interpolate"
 import { canAppendNativeCursor } from "./native-pagination"
 
 export type NativeBusinessOffer = NonNullable<FunctionReturnType<typeof api.modules.shops.catalog.offer>>
@@ -28,7 +29,7 @@ export function nativeBusinessQuery(value: string): string | null {
   return query && (words.length === 0 || words.length > 16) ? null : query
 }
 export function nativeBusinessText(t: (key: string) => string, key: string, values: Readonly<Record<string, string | number>>): string {
-  return t(`mobile.business.${key}`).replace(/\{\{(\w+)\}\}/gu, (match, name: string) => String(values[name] ?? match))
+  return interpolateNative(t(`mobile.business.${key}`), values)
 }
 export function nativeBusinessMoney(amount: number, locale: string): string | null {
   if (!Number.isSafeInteger(amount) || amount < 0) return null

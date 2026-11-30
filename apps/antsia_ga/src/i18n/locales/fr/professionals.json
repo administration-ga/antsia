@@ -176,7 +176,7 @@
     "outgoing": "Envoyées",
     "empty": "Aucune proposition dans cette liste.",
     "filteredWindow": "Cette fenêtre ne contient aucune proposition accessible. Vous pouvez consulter la suite.",
-    "from": "De {{name}}",
+    "from": "{{name, de(capital: true)}}",
     "to": "Pour {{name}}",
     "version": "Version {{revision}}",
     "date": "Proposée le {{date}}",

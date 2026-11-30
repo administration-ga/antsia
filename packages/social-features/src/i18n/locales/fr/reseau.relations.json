@@ -15,7 +15,7 @@
     "loading": "Chargement…",
     "unnamed": "Personne du réseau",
     "unpublished": "Profil non publié",
-    "profileOf": "Profil de {{name}}",
+    "profileOf": "Profil {{name, de}}",
     "profile": "Profil",
     "write": "Écrire",
     "call": "Appeler",
@@ -130,7 +130,7 @@
     "seeAll": "Voir tout",
     "listLabel": "Personnes proposées",
     "dismissLabel": "Masquer la suggestion {{name}}",
-    "profileOf": "Profil de {{name}}",
+    "profileOf": "Profil {{name, de}}",
     "connectionSent": "Demande de connexion envoyée.",
     "actionFailed": "Action impossible pour cette personne.",
     "dismissFailed": "Le masquage n'a pas pu être enregistré."

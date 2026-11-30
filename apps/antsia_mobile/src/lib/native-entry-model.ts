@@ -1,5 +1,6 @@
 /** Native counterparts of the Web IdentityEntry presentation rules; no session authority. */
 import { authRetryAfterMs, authRetryDelay, otpTtlMinutes } from "@antsia/social-contracts/authentication"
+import { interpolateNative } from "./interpolate"
 
 export type NativeEntryChannel = "email" | "phone"
 export type NativeEntryIntent = "sign-in" | "sign-up"
@@ -80,7 +81,7 @@ export function nativePublicNext(cursors: readonly (string | null)[], page: { is
 }
 
 export function nativeEntryText(t: (key: string) => string, key: string, values: Record<string, string | number> = {}): string {
-  return t(key).replace(/\{\{(\w+)\}\}/g, (match: string, name: string) => Object.hasOwn(values, name) ? String(values[name]) : match)
+  return interpolateNative(t(key), values)
 }
 
 export type NativeOnboardingValues = { displayName: string; handle: string; consent: boolean; locale: "fr" | "en"; timeZone: string }

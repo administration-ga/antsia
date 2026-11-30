@@ -1,8 +1,9 @@
 import { assertPostContent, type FeedReason, type PersonalPostAudience, type PersonalReactionKind } from "@antsia/social-domain/content"
+import { interpolateNative } from "./interpolate"
 import { canAppendNativeCursor } from "./native-pagination"
 
 export function nativeFeedText(t: (key: string) => string, key: string, values: Readonly<Record<string, string | number>> = {}): string {
-  return t(`mobile.feedUi.${key}`).replace(/\{\{(\w+)\}\}/gu, (match, name: string) => String(values[name] ?? match))
+  return interpolateNative(t(`mobile.feedUi.${key}`), values)
 }
 
 export function nativeRelativeTime(at: number, now: number, locale: string, t: (key: string) => string): string {

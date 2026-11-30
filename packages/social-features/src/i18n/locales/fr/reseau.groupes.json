@@ -113,7 +113,7 @@
       "rulesRemoved": "Règles retirées : l'adhésion est de nouveau libre.",
       "rulesUnchanged": "Les règles n'ont pas changé.",
       "rulesFailed": "Les règles n'ont pas pu être enregistrées.",
-      "transferred": "Propriété transmise. Vous êtes désormais modérateur du groupe.",
+      "transferred": "Propriété transmise. Vous modérez désormais le groupe.",
       "transferFailed": "Le transfert de propriété a échoué.",
       "closed": "Groupe fermé.",
       "closeFailed": "La fermeture a échoué.",
@@ -198,13 +198,13 @@
       },
       "transfer": {
         "title": "Transmettre la propriété",
-        "hint": "Le nouveau propriétaire est un modérateur actif du groupe. Vous deviendrez modérateur, et pourrez alors quitter le groupe.",
+        "hint": "Le nouveau propriétaire est un modérateur actif du groupe. Vous passerez au rôle de modération, et pourrez alors quitter le groupe.",
         "legend": "Choisir le nouveau propriétaire",
         "empty": "Aucun modérateur ne peut recevoir la propriété pour l'instant. Nommez d'abord un modérateur : « Voir les membres », puis « Promouvoir ».",
         "truncated": "Seuls les {{max}} premiers modérateurs sont proposés.",
         "submit": "Transmettre la propriété",
         "confirmStatus": "Confirmez le transfert de propriété, ou revenez en arrière.",
-        "confirmText": "Transmettre la propriété de « {{group}} » à {{name}} ? Vous deviendrez modérateur : seul le nouveau propriétaire pourra ensuite gérer le groupe.",
+        "confirmText": "Transmettre la propriété de « {{group}} » à {{name}} ? Vous passerez au rôle de modération : seul le nouveau propriétaire pourra ensuite gérer le groupe.",
         "confirm": "Confirmer le transfert"
       },
       "close": {

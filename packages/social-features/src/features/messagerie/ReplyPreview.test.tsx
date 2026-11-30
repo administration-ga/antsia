@@ -25,7 +25,7 @@ describe("citation anonyme", () => {
     renderWithEngine(<ReplyPreview place="bubble" onOpen={open} reply={{ messageId: "message", authorName: "Awa", excerpt: "Texte retiré", deleted: true }} />)
     expect(screen.getByText("Awa")).toBeInTheDocument()
     expect(screen.queryByText("Compte supprimé")).toBeNull()
-    const quote = screen.getByRole("button", { name: "Aller au message cité de Awa" })
+    const quote = screen.getByRole("button", { name: "Aller au message cité d’Awa" })
     expect(quote).not.toBeDisabled(); fireEvent.click(quote); expect(open).toHaveBeenCalledWith("message")
   })
   it("le composeur masque également un extrait ancien quand l'auteur est effacé", () => {

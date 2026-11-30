@@ -189,7 +189,7 @@
       "leaveModerator": "Ne plus modérer cette page",
       "left": "Vous ne signez plus pour cette page.",
       "leftModerator": "Vous ne modérez plus cette page.",
-      "roleLabel": "Rôle de {{name}}",
+      "roleLabel": "Rôle {{name, de}}",
       "roleChanged": "Rôle mis à jour.",
       "invite": {
         "title": "Inviter un signataire",

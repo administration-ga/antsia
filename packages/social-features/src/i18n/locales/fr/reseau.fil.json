@@ -18,7 +18,7 @@
   },
   "feedSuggestion": {
     "label": "Personne à découvrir : {{name}}",
-    "profileOf": "Profil de {{name}}",
+    "profileOf": "Profil {{name, de}}",
     "follow": "Suivre",
     "followLabel": "Suivre {{name}}",
     "write": "Écrire",
@@ -56,7 +56,7 @@
   "postComposerTarget": {
     "heading": {
       "group": "Publier dans « {{name}} »",
-      "page": "Publier en tant que {{name}}",
+      "page": "Publier en tant {{name, que}}",
       "feed": "Publier sur votre réseau"
     },
     "audienceNote": {
@@ -68,7 +68,7 @@
     },
     "submit": {
       "pending": "Publication…",
-      "page": "Publier en tant que {{name}}",
+      "page": "Publier en tant {{name, que}}",
       "idle": "Publier"
     }
   },
@@ -102,7 +102,7 @@
       "hint": "Elle quitte votre fil. Personne n'en est informé."
     },
     "muteAuthor": {
-      "label": "Ne plus voir les publications de {{name}}",
+      "label": "Ne plus voir les publications {{name, de}}",
       "hint": "Uniquement dans votre fil. La personne reste trouvable, et vous pouvez toujours vous écrire."
     },
     "blockAuthor": {
@@ -115,7 +115,7 @@
     },
     "undo": {
       "hidden": "Publication masquée.",
-      "muted": "Vous ne verrez plus les publications de {{name}}."
+      "muted": "Vous ne verrez plus les publications {{name, de}}."
     }
   },
   "creationController": {
@@ -327,7 +327,7 @@
     }
   },
   "sharePostDialog": {
-    "title": "Partager la publication de {{name}}",
+    "title": "Partager la publication {{name, de}}",
     "close": "Fermer",
     "linkLabel": "Lien de la publication",
     "linkHint": "Les destinataires doivent avoir accès à cette publication pour la consulter.",
@@ -415,7 +415,7 @@
     "tileReselect": "{{name}} — à resélectionner",
     "removeMedia": "Retirer {{name}}",
     "altPlaceholder": "Décrire ce média (recommandé)",
-    "altLabel": "Texte alternatif de {{name}}",
+    "altLabel": "Texte alternatif {{name, de}}",
     "addMedia": "Photo ou vidéo",
     "audienceLabel": "Qui peut voir",
     "remaining_one": "{{count}} caractère restant",
@@ -449,7 +449,7 @@
   "feedClips": {
     "title": "Clips du fil",
     "hide": "Masquer les aperçus de clips",
-    "open": "Voir la vidéo de {{name}}",
+    "open": "Voir la vidéo {{name, de}}",
     "seeAll": "Voir tous les clips"
   }
 }

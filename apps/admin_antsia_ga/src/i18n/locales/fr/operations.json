@@ -720,7 +720,7 @@
     "unknownEmitter": "Émetteur indisponible",
     "chooseShop": "Configurer {{name}}",
     "chooseShopHint": "Sélectionnez la boutique à configurer dans cette page de résultats.",
-    "editShop": "Catalogue de {{name}}",
+    "editShop": "Catalogue {{name, de}}",
     "linkReady": "La liaison vivante autorise la publication du catalogue.",
     "linkRequired": "Le gestionnaire doit d’abord établir une liaison PRO.GA vivante avec la permission de publier le catalogue.",
     "categoriesHint": "Les catégories alimentaires exigent le contrat PUBLIC V2 et des facettes déclarées dans les offres publiées. Un émetteur compatible V2 ne prouve pas qu’un produit classé a été reçu. Les catalogues V1 restent utilisables.",
@@ -737,7 +737,7 @@
     "replaceHint": "Changer l’émetteur ouvre une nouvelle génération de catalogue. Les offres attendront de nouveaux événements appliqués de PRO.GA.",
     "enable": "Rattacher {{name}} à {{emitter}}",
     "enableUnselected": "Choisissez un émetteur pour rattacher la boutique",
-    "disable": "Retirer le rattachement de {{name}}"
+    "disable": "Retirer le rattachement {{name, de}}"
   },
   "categoryRulings": {
     "title": "Catégories encadrées : refus et relectures",

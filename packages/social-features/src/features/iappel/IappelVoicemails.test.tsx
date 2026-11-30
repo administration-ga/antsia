@@ -101,7 +101,7 @@ describe("journal d'appels — le filtre « Messages vocaux »", () => {
 		expect(rows[1]?.textContent).toContain("01:02")
 		expect(rows[1]?.textContent).not.toContain("Non écouté")
 		// Seul un message non écouté propose « Marquer comme écouté ».
-		expect(screen.getByRole("button", { name: "Marquer le message de Awa comme écouté" })).toBeTruthy()
+		expect(screen.getByRole("button", { name: "Marquer le message d’Awa comme écouté" })).toBeTruthy()
 		expect(screen.queryByRole("button", { name: "Marquer le message de Brice comme écouté" })).toBeNull()
 	})
 
@@ -109,10 +109,10 @@ describe("journal d'appels — le filtre « Messages vocaux »", () => {
 		state.playbackUrl.mockResolvedValue({ url: "blob:voicemail-awa", withheld: null })
 		openVoicemails()
 		await act(async () => {
-			fireEvent.click(screen.getByRole("button", { name: "Écouter le message de Awa" }))
+			fireEvent.click(screen.getByRole("button", { name: "Écouter le message d’Awa" }))
 		})
 		expect(state.playbackUrl).toHaveBeenCalledExactlyOnceWith({ networkId: TEST_NETWORK_ID, voicemailId: "voicemails_awa" })
-		const player = screen.getByLabelText("Message vocal de Awa")
+		const player = screen.getByLabelText("Message vocal d’Awa")
 		expect(player.tagName).toBe("AUDIO")
 		expect(player.getAttribute("src")).toBe("blob:voicemail-awa")
 		expect(player.hasAttribute("controls")).toBe(true)
@@ -128,11 +128,11 @@ describe("journal d'appels — le filtre « Messages vocaux »", () => {
 		state.playbackUrl.mockResolvedValue({ url: null, withheld: "fileScanPending" })
 		openVoicemails()
 		await act(async () => {
-			fireEvent.click(screen.getByRole("button", { name: "Écouter le message de Awa" }))
+			fireEvent.click(screen.getByRole("button", { name: "Écouter le message d’Awa" }))
 		})
 		expect(screen.getByRole("status").textContent).toBe("Analyse de sécurité en cours : le fichier sera disponible dans quelques instants.")
-		expect(screen.queryByLabelText("Message vocal de Awa")).toBeNull()
-		expect(screen.getByRole("button", { name: "Écouter le message de Awa" })).toBeTruthy()
+		expect(screen.queryByLabelText("Message vocal d’Awa")).toBeNull()
+		expect(screen.getByRole("button", { name: "Écouter le message d’Awa" })).toBeTruthy()
 		expect(state.markRead).not.toHaveBeenCalled()
 	})
 
@@ -140,7 +140,7 @@ describe("journal d'appels — le filtre « Messages vocaux »", () => {
 		state.markRead.mockResolvedValue(null)
 		openVoicemails()
 		await act(async () => {
-			fireEvent.click(screen.getByRole("button", { name: "Marquer le message de Awa comme écouté" }))
+			fireEvent.click(screen.getByRole("button", { name: "Marquer le message d’Awa comme écouté" }))
 		})
 		expect(state.markRead).toHaveBeenCalledExactlyOnceWith({ networkId: TEST_NETWORK_ID, voicemailId: "voicemails_awa" })
 		expect(state.playbackUrl).not.toHaveBeenCalled()
@@ -149,10 +149,10 @@ describe("journal d'appels — le filtre « Messages vocaux »", () => {
 	it("Supprimer demande d'abord confirmation ; Annuler ne supprime rien ; confirmer supprime et le dit", async () => {
 		state.deleteMine.mockResolvedValue(null)
 		openVoicemails()
-		const remove = screen.getByRole("button", { name: "Supprimer le message de Awa" })
+		const remove = screen.getByRole("button", { name: "Supprimer le message d’Awa" })
 		fireEvent.click(remove)
 		expect(remove.getAttribute("aria-pressed")).toBe("true")
-		let confirmation = screen.getByRole("group", { name: "Supprimer définitivement le message vocal de Awa ? Il ne pourra pas être récupéré." })
+		let confirmation = screen.getByRole("group", { name: "Supprimer définitivement le message vocal d’Awa ? Il ne pourra pas être récupéré." })
 		fireEvent.click(within(confirmation).getByRole("button", { name: "Annuler" }))
 		expect(screen.queryByRole("group", { name: /Supprimer définitivement/ })).toBeNull()
 		expect(state.deleteMine).not.toHaveBeenCalled()
@@ -169,7 +169,7 @@ describe("journal d'appels — le filtre « Messages vocaux »", () => {
 	it("le refus indistinct du serveur se dit sans détail : le message n'est plus disponible", async () => {
 		state.deleteMine.mockRejectedValue(new ConvexError({ code: "notFound" }))
 		openVoicemails()
-		fireEvent.click(screen.getByRole("button", { name: "Supprimer le message de Awa" }))
+		fireEvent.click(screen.getByRole("button", { name: "Supprimer le message d’Awa" }))
 		await act(async () => {
 			fireEvent.click(within(screen.getByRole("group", { name: /Supprimer définitivement/ })).getByRole("button", { name: "Supprimer" }))
 		})

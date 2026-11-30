@@ -483,7 +483,7 @@ describe("le moteur — réseau, garde des fichiers, lieux de publication", () =
     render(
       <PostComposer asPage={{ pageId: "pages_1" as never, displayName: "Association X", avatarUrl: null }} />
     )
-    expect(screen.getByText("Publier en tant que Association X", { selector: "label" })).toBeTruthy()
+    expect(screen.getByText("Publier en tant qu’Association X", { selector: "label" })).toBeTruthy()
     const audiences = screen.getByRole("combobox")
     expect([...(audiences as HTMLSelectElement).options].map((option) => option.textContent)).toEqual([
       "Tout le réseau",
@@ -492,7 +492,7 @@ describe("le moteur — réseau, garde des fichiers, lieux de publication", () =
     fireEvent.change(audiences, { target: { value: "followers" } })
     fireEvent.change(zoneDeTexte(), { target: { value: "Note aux abonnés" } })
 
-    fireEvent.click(screen.getByRole("button", { name: "Publier en tant que Association X" }))
+    fireEvent.click(screen.getByRole("button", { name: "Publier en tant qu’Association X" }))
     await waitFor(() => expect(mocks.publishAsPage).toHaveBeenCalledTimes(1))
     expect(mocks.publish).not.toHaveBeenCalled()
     expect(mocks.publishAsPage.mock.calls[0]?.[0]).toMatchObject({
