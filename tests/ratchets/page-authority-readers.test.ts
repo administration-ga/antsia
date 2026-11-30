@@ -223,7 +223,8 @@ describe("page-authority-readers — le modérateur d'une page n'hérite d'aucun
     const outside = readers.filter((file) => file !== DEFINER && !(file in TEAM_READERS))
     expect(outside, `lecteur du rôle d'équipe hors liste blanche : ${outside.join(", ")} — décider le droit de toute l'équipe qu'il ouvre et le déclarer dans TEAM_READERS`).toEqual([])
     expect(Object.keys(TEAM_READERS).filter((file) => !readers.includes(file))).toEqual([])
-    expect(Object.keys(TEAM_READERS)).toHaveLength(10)
+    // IM-06 (30/11/2026) : onzième lecteur, la prise de contact (`page_contact_own_page`).
+    expect(Object.keys(TEAM_READERS)).toHaveLength(11)
   })
 
   it("AS-11a : le lecteur de l'équipe d'une page EN SOMMEIL n'a qu'un appelant, le module du sommeil", () => {
