@@ -85,6 +85,8 @@ const SIGNATORY_READERS = [
   "convex/modules/contextualMessaging/access.ts",
   "convex/modules/contextualMessaging/threads.ts",
   "convex/modules/diaspora/arrivalKit.ts",
+  // AS-09 (antsia#179) : `=== null` refuse — annoncer aux adhérents est une autorité de signataire (le modérateur n'annonce pas).
+  "convex/modules/diaspora/associationAnnouncements.ts",
   "convex/modules/diaspora/associationGroups.ts",
   "convex/modules/diaspora/associations.ts",
   "convex/modules/diaspora/communityNotifications.ts",

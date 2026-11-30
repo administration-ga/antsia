@@ -515,6 +515,8 @@ const ENGINE_ONLY_SENTENCES: Readonly<Record<EngineOnlyKind, { actor: string | n
     actor: "notifications:notificationTargets.sentence.pageRoleChanged",
     system: "notifications:notificationTargets.sentence.pageRoleChangedSystem",
   },
+  // AS-09 (antsia#179) : avis du système, sans acteur, titre ni contenu ; l'association se nomme par sa carte relue.
+  association_announcement: { actor: null, system: "notifications:notificationTargets.sentence.associationAnnouncement" },
 		membership_changed: { actor: null, system: "notifications:notificationTargets.sentence.membershipChanged" },
 		badge_changed: { actor: null, system: "notifications:notificationTargets.sentence.badgeChanged" },
 		moderation_decision: { actor: null, system: "notifications:notificationTargets.sentence.moderationDecision" },
@@ -610,6 +612,11 @@ export function notificationRowSentence(item: NotificationSentenceInput, t: TFun
 	if (item.kind === "moderation_decision") {
 		const pageName = clean(item.page?.name)
 		if (pageName !== null) return t("notifications:notificationTargets.sentence.moderationDecisionPage", { page: pageName })
+	}
+	// AS-09 (antsia#179) : l'association qui annonce, nommée par sa carte relue — jamais l'annonce elle-même.
+	if (item.kind === "association_announcement") {
+		const pageName = clean(item.page?.name)
+		if (pageName !== null) return t("notifications:notificationTargets.sentence.associationAnnouncementNamed", { page: pageName })
 	}
 	// AS-10 (antsia#184) : la page de l'équipe nommée par sa carte relue ; l'auteur du geste s'il se nomme.
 	if (item.kind === "page_role_changed") {

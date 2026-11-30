@@ -1,4 +1,4 @@
-// Dupliqué de socle/convex/modules/icom/notifyFanout.ts @ ad2e7fdc2 — adaptations : PATRON repris (lots de 150, job chaîné qui se replanifie, aucune écriture sur le document parent), code réécrit pour la cloche sociale du moteur : sources de destinataires génériques (liste de personnes, abonnés d'une personne dans le réseau, abonnés aux commentaires d'une publication, abonnés d'une PAGE à sa publication (lot 13), abonnés du propriétaire d'un ALBUM publié (lot 14), AUDIENCE d'une conférence en direct (lot 16, `notifyDirectAudience` de socle/convex/modules/direct/sessions.ts l. 474-616 : abonnés et signataires de la page pour `followers`, relations puis abonnés de l'hôte, invités vivants à la publication de l'enregistrement — phases enchaînées dans le curseur, la porte de la session ou de la rediffusion rejugée par destinataire) — chacun re-gardé au moment de sonner, D08), porte unique `notifyPerson`, dédoublonnage par sa clé.
+// Dupliqué de socle/convex/modules/icom/notifyFanout.ts @ ad2e7fdc2 — adaptations : PATRON repris (lots de 150, job chaîné qui se replanifie, aucune écriture sur le document parent), code réécrit pour la cloche sociale du moteur : sources de destinataires génériques (liste de personnes, abonnés d'une personne dans le réseau, abonnés aux commentaires d'une publication, abonnés d'une PAGE à sa publication (lot 13), abonnés du propriétaire d'un ALBUM publié (lot 14), AUDIENCE d'une conférence en direct (lot 16, `notifyDirectAudience` de socle/convex/modules/direct/sessions.ts l. 474-616 : abonnés et signataires de la page pour `followers`, relations puis abonnés de l'hôte, invités vivants à la publication de l'enregistrement — phases enchaînées dans le curseur, la porte de la session ou de la rediffusion rejugée par destinataire) — chacun re-gardé au moment de sonner, D08), porte unique `notifyPerson`, dédoublonnage par sa clé ; AS-09 (antsia#179) : adhérents vivants du groupe d'une association (`associationGroupMembers`).
 /**
  * Diffusion de la cloche PAR LOTS CHAÎNÉS, hors de la transaction de l'émetteur.
  *
@@ -57,6 +57,13 @@ export const fanoutSourceValidator = v.union(
    * porte au moment de sonner.
    */
   v.object({ kind: v.literal("liveSessionAudience"), sessionId: v.id("liveSessions"), gate: v.union(v.literal("session"), v.literal("replay")) }),
+  /**
+   * AS-09 (antsia#179) : les adhérents ENTRÉS dans le groupe d'une association (membres non
+   * partis), dans le réseau du groupe. La porte unique rejuge chacun au moment de sonner
+   * (adhésion vivante au groupe, lecture de l'annonce, jamais son auteur) : un abonné de la page
+   * qui n'est pas dans le groupe n'est jamais lu ici.
+   */
+  v.object({ kind: v.literal("associationGroupMembers"), groupId: v.id("thematicGroups") }),
 )
 
 export type FanoutInput = {
@@ -119,6 +126,18 @@ async function readBatch(ctx: MutationCtx, args: { networkId: Id<"networks">; so
     return { deliveries, next: followers.isDone ? null : { cursor: followers.continueCursor } }
   }
   if (source.kind === "liveSessionAudience") return await readLiveSessionAudienceBatch(ctx, source, args.cursor ?? null)
+  if (source.kind === "associationGroupMembers") {
+    const group = await ctx.db.get(source.groupId)
+    if (!group || group.associationPageId === undefined) return { deliveries: [], next: null }
+    const members = await ctx.db
+      .query("thematicGroupMembers")
+      .withIndex("by_group_leftAt_joinedAt", (q) => q.eq("groupId", group._id).eq("leftAt", undefined))
+      .paginate({ cursor: args.cursor ?? null, numItems: FANOUT_BATCH_SIZE })
+    return {
+      deliveries: members.page.map((row) => ({ networkId: group.networkId, recipientPersonId: row.personId })),
+      next: members.isDone ? null : { cursor: members.continueCursor },
+    }
+  }
   const page = await ctx.db
     .query("postMarks")
     .withIndex("by_post_and_kind", (q) => q.eq("postId", source.postId).eq("kind", "notify"))

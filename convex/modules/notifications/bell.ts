@@ -25,6 +25,7 @@ import { enforceRateLimit } from "../../lib/rateLimit"
 import { miniProfileCache, type PersonMiniProfile } from "../people/miniProfile"
 import { pageCardCache } from "../pages/access"
 import { pageRoleNoticeRole } from "../pages/governanceNoticeAccess"
+import { associationAnnouncementView } from "../diaspora/associationAnnouncements"
 import type { PageCard } from "../pages/validators"
 import { serviceNoticeView, type ServiceNoticeDto } from "../diaspora/serviceNotifications"
 import { communityNoticeView, type CommunityNoticeDto } from "../diaspora/communityNotifications"
@@ -61,6 +62,8 @@ export type NotificationDto = {
    * ni contenu, ni modérateur) ; sinon `null`, comme avant.
    * AS-10 : `page_role_changed` — la carte de la page de l'équipe, seulement tant que le lecteur
    * en est membre (son rôle actuel se relit, `pageRole`) ; sinon `null`.
+   * AS-09 : `association_announcement` — la carte de l'association qui annonce, seulement tant que
+   * le lecteur est adhérent vivant de son groupe et lit l'annonce ; sinon `null`.
    */
   page: PageCard | null
   /**
@@ -109,7 +112,9 @@ async function toDto(ctx: Pick<QueryCtx, "db" | "storage">, me: Id<"persons">, r
   // AS-10 : le rôle actuel du lecteur dans l'équipe ; la carte de la page n'est dite que tant qu'il y est.
   const pageRole = row.kind === "page_role_changed" ? await pageRoleNoticeRole(ctx, row) : null
   const rolePageId = pageRole !== null && row.subjectPageId !== undefined ? row.subjectPageId : null
-  const page = row.kind === "page_post" && row.subjectPostId ? await pageOfPost(ctx, row.subjectPostId, pageOf) : decisionPage ? await pageOf(decisionPage._id) : rolePageId !== null ? await pageOf(rolePageId) : null
+  // AS-09 : l'annonce d'une association — sa carte et son groupe, relus pour le lecteur.
+  const announcement = row.kind === "association_announcement" ? await associationAnnouncementView(ctx, row) : null
+  const page = row.kind === "page_post" && row.subjectPostId ? await pageOfPost(ctx, row.subjectPostId, pageOf) : decisionPage ? await pageOf(decisionPage._id) : rolePageId !== null ? await pageOf(rolePageId) : announcement ? announcement.page : null
   const inviteState = row.kind === "connection_request" && row.subjectConnectionId ? pendingStateOf(await ctx.db.get(row.subjectConnectionId), me) : null
   const scan = row.kind === "file_withheld" && row.subjectFileScanId ? await ctx.db.get(row.subjectFileScanId) : null
   const event = isAssociationEventNoticeKind(row.kind) && row.subjectEventId ? await ctx.db.get(row.subjectEventId) : null
@@ -132,6 +137,7 @@ async function toDto(ctx: Pick<QueryCtx, "db" | "storage">, me: Id<"persons">, r
     // P14B : destination typée relue (avis commerce, décision de modération) ; SU01d : avis au déclarant ;
     // PG-01 : la page d'un avis de gouvernance (invitation à signer, revendication tranchée) ;
     // NP-04 : la fiche du groupe d'une invitation ; IC-09 : la conversation à deux d'un message.
+    ...(row.kind === "association_announcement" ? { target: announcement?.target ?? null } : {}),
     ...(isCommerceNotificationKind(row.kind) || row.kind === "moderation_decision" || isReporterNoticeKind(row.kind) || isContextualNotificationKind(row.kind) || isPageGovernanceNoticeKind(row.kind) || row.kind === "page_role_changed" || row.kind === "thematic_group_invite" || row.kind === "personal_message" ? { target: await notificationOpenTargetOf(ctx, row) } : {}),
   }
 }

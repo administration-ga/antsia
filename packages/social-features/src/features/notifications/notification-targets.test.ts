@@ -88,6 +88,15 @@ describe("notificationTarget — une adresse par nature de sujet", () => {
 		// Profil non publié : le nom neutre, jamais une devinette.
 		expect(notificationRowSentence({ kind: "personal_message", actor: { displayName: null } }, t)).not.toContain("null")
 	})
+	it("AS-09 (antsia#179) : l'annonce d'une association nomme l'association relue, jamais l'annonce, et mène à son groupe", () => {
+		expect(notificationRowSentence({ kind: "association_announcement", actor: null, page: { name: "Amicale de Lyon" } }, t)).toBe("Amicale de Lyon a publié une annonce pour ses adhérents.")
+		expect(notificationRowSentence({ kind: "association_announcement", actor: null, page: null }, t)).toBe("Une de vos associations a publié une annonce.")
+		expect(notificationRowSentence({ kind: "association_announcement", actor: null, page: { name: "Amicale de Lyon" } }, tEn)).toBe("Amicale de Lyon posted an announcement for its members.")
+		const notice = item({ kind: "association_announcement", actor: null, subject: subject("post", "post-1"), target: { kind: "thematicGroup", groupId: "groupe-1" } })
+		expect(notificationTarget(notice, ROUTES, t)).toMatchObject({ kind: "group", id: "groupe-1" })
+		// Plus adhérent : le serveur ne sert plus le groupe — aucune adresse inventée depuis la publication.
+		expect(notificationRowAction({ ...notice, target: null }, ROUTES, {}, t)).not.toEqual(expect.objectContaining({ kind: "group" }))
+	})
 	it("AS-10 (antsia#184) : le changement de rôle nomme la page relue et l'administrateur qui l'a fait, dit le rôle actuel par un verbe, et mène à la page", () => {
 		const routes = { ...ROUTES, page: (handle: string) => `/page/${encodeURIComponent(handle)}` }
 		const page = { name: "Amicale des Gabonais de Lyon" }
@@ -544,7 +553,7 @@ describe("connectionInviteOutcome — relire avant d'agir", () => {
 
 describe("notificationRowSentence — ce que dit la ligne, pour TOUS les genres du moteur", () => {
 	const OTHER = "Nouvelle activité dans le réseau."
-	const SYSTEM_KINDS: readonly NotificationKind[] = ["membership_changed", "badge_changed", "moderation_decision", "report_received", "report_decided", "page_post", "file_withheld", "attestation_verified", "attestation_not_confirmed", "association_event_reminder", "association_event_cancelled", "association_event_seat_confirmed", "page_signatory_invite", "page_claim_decided"]
+	const SYSTEM_KINDS: readonly NotificationKind[] = ["membership_changed", "badge_changed", "moderation_decision", "report_received", "report_decided", "page_post", "file_withheld", "attestation_verified", "attestation_not_confirmed", "association_event_reminder", "association_event_cancelled", "association_event_seat_confirmed", "page_signatory_invite", "page_claim_decided", "association_announcement"]
 
 	it("chaque genre du domaine a sa phrase — jamais une clé brute, jamais la phrase générique", () => {
 		for (const kind of NOTIFICATION_KINDS) {

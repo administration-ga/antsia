@@ -62,6 +62,8 @@
       "pageRoleChangedSystem": "Votre rôle dans l'équipe d'une page a changé.",
       "pageRoleChangedNamed": "{{actor}} a changé votre rôle dans l'équipe de la page {{page}}.",
       "pageRoleChangedNamedSystem": "Votre rôle dans l'équipe de la page {{page}} a changé.",
+      "associationAnnouncement": "Une de vos associations a publié une annonce.",
+      "associationAnnouncementNamed": "{{page}} a publié une annonce pour ses adhérents.",
       "membershipChanged": "Votre adhésion au réseau a changé.",
       "badgeChanged": "Vos badges ont changé.",
       "moderationDecision": "Une décision de modération vous concerne. Consultez vos décisions et recours.",

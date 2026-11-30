@@ -17,6 +17,8 @@ const engineKeys: Readonly<Record<EngineOnlyKind, { actor: string | null; system
   page_claim_decided: { actor: null, system: "pageClaimDecided" },
   // AS-10 (antsia#184) : the page admin who changed the role is named; console, moderation and rescue are not.
   page_role_changed: { actor: "pageRoleChanged", system: "pageRoleChangedSystem" },
+  // AS-09 (antsia#179): a system notice, without actor, title or body.
+  association_announcement: { actor: null, system: "associationAnnouncement" },
   membership_changed: { actor: null, system: "membershipChanged" },
   badge_changed: { actor: null, system: "badgeChanged" },
   moderation_decision: { actor: null, system: "moderationDecision" },
@@ -68,6 +70,11 @@ export function nativeNotificationSentence(item: NativeNotification, t: (key: st
   }
   if (isCommerceNotificationKind(item.kind)) return t(root + "sentence.commerce." + commerceKeys[item.kind])
   const actorName = () => cleanName(item.actor?.displayName) ?? t(root + "unknownActor")
+  // AS-09: the announcing association is named only from its server-reread public card.
+  if (item.kind === "association_announcement") {
+    const pageName = cleanName(item.page?.name)
+    if (pageName !== null) return t(root + "sentence.associationAnnouncementNamed", { page: pageName })
+  }
   // AS-10: the team's page is named only from the server-reread public card.
   if (item.kind === "page_role_changed") {
     const pageName = cleanName(item.page?.name)

@@ -48,6 +48,8 @@
   "mobile.notificationUi.notificationTargets.sentence.pageRoleChangedSystem": "Votre rôle dans l'équipe d'une page a changé.",
   "mobile.notificationUi.notificationTargets.sentence.pageRoleChangedNamed": "{{actor}} a changé votre rôle dans l'équipe de la page {{page}}.",
   "mobile.notificationUi.notificationTargets.sentence.pageRoleChangedNamedSystem": "Votre rôle dans l'équipe de la page {{page}} a changé.",
+  "mobile.notificationUi.notificationTargets.sentence.associationAnnouncement": "Une de vos associations a publié une annonce.",
+  "mobile.notificationUi.notificationTargets.sentence.associationAnnouncementNamed": "{{page}} a publié une annonce pour ses adhérents.",
   "mobile.notificationUi.notificationTargets.sentence.membershipChanged": "Votre adhésion au réseau a changé.",
   "mobile.notificationUi.notificationTargets.sentence.badgeChanged": "Vos badges ont changé.",
   "mobile.notificationUi.notificationTargets.sentence.moderationDecision": "Une décision de modération vous concerne. Consultez vos décisions et recours.",

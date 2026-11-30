@@ -90,6 +90,13 @@ describe("changement de rôle dans l'équipe d'une page (AS-10, antsia#184)", ()
   })
 })
 
+describe("annonce d'une association à ses adhérents (AS-09, antsia#179)", () => {
+  it("un genre du domaine commun, sans acteur : la clé ne désigne que la publication annoncée", () => {
+    expect((NOTIFICATION_KINDS as readonly string[]).includes("association_announcement")).toBe(true)
+    expect(notificationDedupKey("association_announcement", { kind: "post", id: "post-1" }, null)).toBe("association_announcement|post:post-1|-")
+  })
+})
+
 describe("message à deux (IC-09)", () => {
   it("un genre du domaine commun, SANS sujet : la clé tient à l'expéditeur, donc au fil de la paire", () => {
     expect((NOTIFICATION_KINDS as readonly string[]).includes("personal_message")).toBe(true)

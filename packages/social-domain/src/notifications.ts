@@ -76,6 +76,13 @@ export const NOTIFICATION_KINDS = [
    * stockés — la cloche relit la page et le rôle ACTUEL de la personne à l'instant.
    */
   "page_role_changed",
+  /**
+   * AS-09 (antsia#179) : le bureau d'une association a publié une ANNONCE dans le groupe de
+   * l'association — à chaque adhérent VIVANT du groupe, par lots bornés. Avis du système : sans
+   * acteur, sans titre ni contenu ; le sujet est la PUBLICATION du groupe, relue avec sa garde à
+   * l'écriture, avant tout transport et à l'ouverture. Ni l'auteur ni un simple abonné de la page.
+   */
+  "association_announcement",
   /** Une page que je suis a publié : le sujet est la PUBLICATION, sans acteur (c'est la page qui parle). */
   "page_post",
   /** Une personne que je suis a publié un album (première publication seulement) : le sujet est l'ALBUM. */

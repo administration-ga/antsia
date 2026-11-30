@@ -35,6 +35,7 @@ import { pageGovernanceNoticeAdmitted, pageRoleNoticeAdmitted } from "../pages/g
 import { personalMessageNoticeThread } from "../messaging/threads"
 import { serviceNoticeAdmission } from "../diaspora/serviceNotifications"
 import { communityNoticeAdmission } from "../diaspora/communityNotifications"
+import { associationAnnouncementAdmitted } from "../diaspora/associationAnnouncements"
 import { commerceNoticeAdmission } from "./commerceAccess"
 import { enqueueNotificationPush } from "./deliveries"
 import { isReporterNoticeKind, moderationNoticeRecipient, reporterNoticeRecipient } from "./policy"
@@ -188,6 +189,9 @@ export async function notifyPerson(ctx: Pick<MutationCtx, "db"> & Partial<Pick<M
   // du geste (nommé ou non), et seulement pour un membre accepté et vivant de son équipe, relu à l'instant.
   const roleChangedPage = input.kind === "page_role_changed" && input.subject && "page" in input.subject ? input.subject.page : null
   if (input.kind === "page_role_changed" && (roleChangedPage === null || input.sourcePersonId === input.recipientPersonId || !(await pageRoleNoticeAdmitted(ctx, input.networkId, input.recipientPersonId, roleChangedPage)))) return null
+  // AS-09 (antsia#179) : l'annonce d'une association — avis du système (aucun acteur), sujet = la publication
+  // du groupe, et seulement pour un adhérent vivant du groupe qui la lit encore et n'en est pas l'auteur.
+  if (input.kind === "association_announcement" && (input.actorPersonId !== undefined || !input.subject || !("post" in input.subject) || !(await associationAnnouncementAdmitted(ctx, input.networkId, input.recipientPersonId, input.subject.post)))) return null
   // IC-09 : un message à deux — l'expéditeur est l'acteur, aucun sujet (la paire désigne le fil),
   // et le fil de la paire se lit encore pour le destinataire (actif, sans blocage).
   if (input.kind === "personal_message" && (input.actorPersonId === undefined || input.subject !== undefined || (await personalMessageNoticeThread(ctx, input.networkId, input.recipientPersonId, input.actorPersonId)) === null)) return null
@@ -214,7 +218,8 @@ export async function notifyPerson(ctx: Pick<MutationCtx, "db"> & Partial<Pick<M
     // et une nouvelle attente) rafraîchit sa ligne comme tout autre genre, sans nouveau push.
     // PG-01 : une revendication n'est tranchée qu'une fois — un rejeu ne rouvre ni ne redistribue rien.
     // Une invitation à signer renouvelée, elle, rafraîchit sa ligne (date, non-lu, résolution effacée).
-    if (input.kind === "association_event_reminder" || input.kind === "association_event_cancelled" || input.kind === "page_claim_decided") return existing._id
+    // AS-09 : une annonce n'est faite qu'une fois — le rejeu d'un lot de diffusion ne la rouvre pas.
+    if (input.kind === "association_event_reminder" || input.kind === "association_event_cancelled" || input.kind === "page_claim_decided" || input.kind === "association_announcement") return existing._id
     // REMPLACE : date rafraîchie, non-lu rouvert, résolution EFFACÉE — une invitation rouverte est neuve.
     // AS-10 : la ligne d'un changement de rôle prend l'auteur du DERNIER geste (absent : la décision ne se nomme pas).
     await ctx.db.patch(existing._id, { createdAt: now, readAt: undefined, resolvedAt: undefined, resolution: undefined, ...(roleChangedPage !== null ? { actorPersonId: input.actorPersonId } : {}) })
