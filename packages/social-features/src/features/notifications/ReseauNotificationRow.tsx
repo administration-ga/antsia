@@ -90,6 +90,8 @@ function notificationMarker(kind: string): { icon: LucideIcon; background: strin
 	if (kind.startsWith("commerce_") || kind === "commercial_contact") return { icon: ShoppingBag, background: "var(--role-commerce-fill, var(--primary-fill))", color: "var(--role-commerce-on, var(--on-fill))" }
 	if (kind === "call_missed" || kind === "voicemail_left") return { icon: Phone, background: "var(--role-message-fill, var(--primary-fill))", color: "var(--role-message-on, var(--on-fill))" }
 	if (kind === "album_published" || kind === "page_post") return { icon: Image, background: "var(--primary-fill)", color: "var(--primary-fill-on, var(--on-fill))" }
+	// AS-10 (antsia#184) : la place de la personne dans l'équipe d'une page.
+	if (kind === "page_role_changed") return { icon: Users, background: "var(--role-social-fill, var(--primary-fill))", color: "var(--role-social-on, var(--on-fill))" }
 	if (kind === "badge_changed" || kind === "attestation_verified") return { icon: BadgeCheck, background: "var(--role-success-fill, var(--success-fill))", color: "var(--role-success-on, var(--on-fill))" }
 	return { icon: Bell, background: "var(--muted)", color: "var(--foreground)" }
 }

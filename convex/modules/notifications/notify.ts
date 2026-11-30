@@ -17,6 +17,7 @@ import {
   type NotificationResolution,
   notificationResolutionPrefix,
   type NotificationSubject,
+  pageRoleChangedDedupKey,
 } from "@antsia/social-domain/notifications"
 import { type CommerceNotificationKind, isCommerceNotificationKind } from "@antsia/social-domain/commerceNotifications"
 import { isContextualNotificationKind } from "@antsia/social-domain/contextualMessaging"
@@ -30,7 +31,7 @@ import { canReadContextualThread } from "../contextualMessaging/access"
 import { isBlockedBetween } from "../graph/graph"
 import { pageEventReminderVisible } from "../events/pageEventReminderAccess"
 import { isPageEventOutcomeNoticeKind, pageEventNoticeVisible } from "../events/pageEventNoticeAccess"
-import { pageGovernanceNoticeAdmitted } from "../pages/governanceNoticeAccess"
+import { pageGovernanceNoticeAdmitted, pageRoleNoticeAdmitted } from "../pages/governanceNoticeAccess"
 import { personalMessageNoticeThread } from "../messaging/threads"
 import { serviceNoticeAdmission } from "../diaspora/serviceNotifications"
 import { communityNoticeAdmission } from "../diaspora/communityNotifications"
@@ -145,6 +146,8 @@ export type NotifyInput = {
    * P14B : même rôle pour les avis commerce (le client dont le geste est annoncé à l'équipe).
    * EV-03 : même rôle pour les avis d'issue d'un événement de page (le responsable qui annule,
    * la personne dont le geste libère une place) — jamais avisé de son propre geste.
+   * AS-10 : même rôle pour `page_role_changed` quand la décision ne se nomme pas (console,
+   * administration du réseau, modération) — jamais avisé de son propre geste.
    */
   sourcePersonId?: Id<"persons">
   /**
@@ -181,6 +184,10 @@ export async function notifyPerson(ctx: Pick<MutationCtx, "db"> & Partial<Pick<M
   // type, et seulement si la garde relue tient (invitation encore en attente ; revendication tranchée
   // de CE demandeur, dans ce réseau ; destinataire membre actif).
   if (isPageGovernanceNoticeKind(input.kind) && (input.actorPersonId !== undefined || !(await pageGovernanceNoticeAdmitted(ctx, input.networkId, input.recipientPersonId, input.kind, input.subject)))) return null
+  // AS-10 (antsia#184) : changement de rôle dans l'équipe d'une page — sujet = la page, jamais à l'auteur
+  // du geste (nommé ou non), et seulement pour un membre accepté et vivant de son équipe, relu à l'instant.
+  const roleChangedPage = input.kind === "page_role_changed" && input.subject && "page" in input.subject ? input.subject.page : null
+  if (input.kind === "page_role_changed" && (roleChangedPage === null || input.sourcePersonId === input.recipientPersonId || !(await pageRoleNoticeAdmitted(ctx, input.networkId, input.recipientPersonId, roleChangedPage)))) return null
   // IC-09 : un message à deux — l'expéditeur est l'acteur, aucun sujet (la paire désigne le fil),
   // et le fil de la paire se lit encore pour le destinataire (actif, sans blocage).
   if (input.kind === "personal_message" && (input.actorPersonId === undefined || input.subject !== undefined || (await personalMessageNoticeThread(ctx, input.networkId, input.recipientPersonId, input.actorPersonId)) === null)) return null
@@ -194,7 +201,8 @@ export async function notifyPerson(ctx: Pick<MutationCtx, "db"> & Partial<Pick<M
     if (await isBlockedBetween(ctx, input.actorPersonId, input.recipientPersonId)) return null
   }
   if (!moderationNotice && !reporterNotice && !(await isActiveMember(ctx, input.networkId, input.recipientPersonId))) return null
-  const dedupKey = notificationDedupKey(input.kind, subjectOf(input.subject), input.actorPersonId ?? null)
+  // AS-10 : une seule ligne par page pour un changement de rôle, quel qu'en soit l'auteur (elle dit le dernier).
+  const dedupKey = roleChangedPage !== null ? pageRoleChangedDedupKey(roleChangedPage) : notificationDedupKey(input.kind, subjectOf(input.subject), input.actorPersonId ?? null)
   const now = Date.now()
   const existing = await ctx.db
     .query("notifications")
@@ -208,7 +216,8 @@ export async function notifyPerson(ctx: Pick<MutationCtx, "db"> & Partial<Pick<M
     // Une invitation à signer renouvelée, elle, rafraîchit sa ligne (date, non-lu, résolution effacée).
     if (input.kind === "association_event_reminder" || input.kind === "association_event_cancelled" || input.kind === "page_claim_decided") return existing._id
     // REMPLACE : date rafraîchie, non-lu rouvert, résolution EFFACÉE — une invitation rouverte est neuve.
-    await ctx.db.patch(existing._id, { createdAt: now, readAt: undefined, resolvedAt: undefined, resolution: undefined })
+    // AS-10 : la ligne d'un changement de rôle prend l'auteur du DERNIER geste (absent : la décision ne se nomme pas).
+    await ctx.db.patch(existing._id, { createdAt: now, readAt: undefined, resolvedAt: undefined, resolution: undefined, ...(roleChangedPage !== null ? { actorPersonId: input.actorPersonId } : {}) })
     return existing._id
   }
   const notificationId = await ctx.db.insert("notifications", {

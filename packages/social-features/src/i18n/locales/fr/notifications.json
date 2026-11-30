@@ -58,6 +58,10 @@
       "associationEventSeatConfirmed": "Une place s'est libérée : votre inscription à un événement est confirmée.",
       "pageSignatoryInvite": "Vous êtes invité à signer pour une page. Ouvrez-la pour répondre.",
       "pageClaimDecided": "Une décision a été prise sur votre demande concernant une page. Ouvrez la page pour la consulter.",
+      "pageRoleChanged": "{{actor}} a changé votre rôle dans l'équipe d'une page.",
+      "pageRoleChangedSystem": "Votre rôle dans l'équipe d'une page a changé.",
+      "pageRoleChangedNamed": "{{actor}} a changé votre rôle dans l'équipe de la page {{page}}.",
+      "pageRoleChangedNamedSystem": "Votre rôle dans l'équipe de la page {{page}} a changé.",
       "membershipChanged": "Votre adhésion au réseau a changé.",
       "badgeChanged": "Vos badges ont changé.",
       "moderationDecision": "Une décision de modération vous concerne. Consultez vos décisions et recours.",
@@ -99,6 +103,11 @@
         "bookingClientCancelled": "Un client a annulé son rendez-vous avec votre boutique.",
         "applicationUpdated": "L'état de votre candidature a changé."
       }
+    },
+    "pageRole": {
+      "admin": "Vous administrez désormais cette page.",
+      "signatory": "Vous publiez désormais au nom de cette page.",
+      "moderator": "Vous modérez désormais les commentaires de cette page."
     },
     "fileScan": {
       "released": "Ce fichier a depuis été libéré.",

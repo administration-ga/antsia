@@ -58,6 +58,10 @@
       "associationEventSeatConfirmed": "A place opened up: your registration for an event is confirmed.",
       "pageSignatoryInvite": "You have been invited to sign for a page. Open it to respond.",
       "pageClaimDecided": "A decision has been made on your request about a page. Open the page to read it.",
+      "pageRoleChanged": "{{actor}} changed your role in a page team.",
+      "pageRoleChangedSystem": "Your role in a page team has changed.",
+      "pageRoleChangedNamed": "{{actor}} changed your role in the {{page}} team.",
+      "pageRoleChangedNamedSystem": "Your role in the {{page}} team has changed.",
       "membershipChanged": "Your network membership has changed.",
       "badgeChanged": "Your badges have changed.",
       "moderationDecision": "A moderation decision concerns you. View your decisions and appeals.",
@@ -99,6 +103,11 @@
         "bookingClientCancelled": "A customer cancelled their appointment with your shop.",
         "applicationUpdated": "Your job application status has changed."
       }
+    },
+    "pageRole": {
+      "admin": "You now manage this page.",
+      "signatory": "You now publish on behalf of this page.",
+      "moderator": "You now moderate comments on this page."
     },
     "fileScan": {
       "released": "This file has since been released.",

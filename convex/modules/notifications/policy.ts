@@ -20,7 +20,7 @@ import { directReplayAccessDecision, directSessionAccessDecision } from "../live
 import { canSeePostDoc } from "../posts/access"
 import { authorSeesCase, owningPageOfReport } from "../moderation/policy"
 import { liveSignatoryRole } from "../pages/access"
-import { pageGovernanceNoticeVisible } from "../pages/governanceNoticeAccess"
+import { pageGovernanceNoticeVisible, pageRoleNoticeVisible } from "../pages/governanceNoticeAccess"
 import { serviceNoticeVisible } from "../diaspora/serviceNotifications"
 import { communityNoticeVisible } from "../diaspora/communityNotifications"
 import { commerceNoticeVisible } from "./commerceAccess"
@@ -101,6 +101,8 @@ export async function notificationStillVisible(ctx: ReadCtx, row: Doc<"notificat
   const person = await ctx.db.get(row.recipientPersonId)
   if (!person || person.deletionRequestedAt !== undefined) return false
   if (row.actorPersonId && await isBlockedBetween(ctx, row.actorPersonId, row.recipientPersonId)) return false
+  // AS-10 (antsia#184) : un changement de rôle ne se relit que pour un membre accepté et vivant de l'équipe de la page.
+  if (row.kind === "page_role_changed") return await pageRoleNoticeVisible(ctx, row)
   // IC-09 : un message à deux se relit dans SON fil — celui de la paire (destinataire, acteur), actif ;
   // un fil fermé, un blocage ou un expéditeur effacé (référence anonymisée) retire l'avis de partout.
   if (row.kind === "personal_message") return row.actorPersonId !== undefined && (await personalMessageNoticeThread(ctx, row.networkId, row.recipientPersonId, row.actorPersonId)) !== null

@@ -67,6 +67,15 @@ export const NOTIFICATION_KINDS = [
    * sans acteur, sans nom de page, sens de la décision ni motif ; le sujet est la REVENDICATION.
    */
   "page_claim_decided",
+  /**
+   * AS-10 (antsia#184) : le rôle de la personne, membre ACCEPTÉ de l'équipe d'une page, a changé
+   * (promotion, rétrogradation : habilitation par un administrateur, console, secours, revendication
+   * validée). Le sujet est la PAGE ; l'acteur est l'administrateur de la page qui a fait le geste,
+   * ABSENT quand la décision ne se nomme pas (console, administration du réseau, modération). UNE
+   * ligne par page, rafraîchie à chaque changement : elle dit le DERNIER. Ni nom de page ni rôle
+   * stockés — la cloche relit la page et le rôle ACTUEL de la personne à l'instant.
+   */
+  "page_role_changed",
   /** Une page que je suis a publié : le sujet est la PUBLICATION, sans acteur (c'est la page qui parle). */
   "page_post",
   /** Une personne que je suis a publié un album (première publication seulement) : le sujet est l'ALBUM. */
@@ -132,6 +141,15 @@ export type PageGovernanceNoticeKind = (typeof PAGE_GOVERNANCE_NOTICE_KINDS)[num
 /** Un avis de gouvernance d'une page ? Liste fermée, comparée telle quelle. */
 export function isPageGovernanceNoticeKind(kind: string): kind is PageGovernanceNoticeKind {
   return (PAGE_GOVERNANCE_NOTICE_KINDS as readonly string[]).includes(kind)
+}
+
+/**
+ * AS-10 (antsia#184) — la clé de dédoublonnage d'un avis de changement de rôle : UNE ligne par
+ * page et par destinataire, QUEL QUE SOIT l'auteur du geste (`…|-`), pour que la ligne dise
+ * toujours le dernier changement et que le rôle relu à l'instant lui corresponde.
+ */
+export function pageRoleChangedDedupKey(pageId: string): string {
+  return notificationDedupKey("page_role_changed", { kind: "page", id: pageId }, null)
 }
 
 /**

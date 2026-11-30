@@ -395,6 +395,8 @@ export const decidePageClaim = networkMutation({
       await applyTeamRoleTransition(ctx, {
         networkId: page.networkId, pageId: page._id, personId: claim.claimantPersonId,
         before: row ? { role: row.role, accepted: row.acceptedAt !== undefined } : null, after: { role: "admin", accepted: true },
+        // AS-10 (antsia#184) : un membre déjà accepté promu par la validation est avisé ; la modération ne se nomme pas.
+        gesture: { actorPersonId: null, byPersonId: ctx.person._id },
       })
       if (page.trust === "community") {
         trust = "verified"

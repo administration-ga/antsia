@@ -26,6 +26,7 @@ import { isServableStatus } from "@antsia/social-domain/filePolicy"
 import { isAssociationEventNoticeKind, type NotificationKind, type NotificationSubject, type NotificationSubjectKind } from "@antsia/social-domain/notifications"
 import { type CommerceNotificationKind, isCommerceNotificationKind } from "@antsia/social-domain/commerceNotifications"
 import type { NotificationOpenTarget } from "@antsia/social-domain/notificationOpenTarget"
+import type { PageTeamRole } from "@antsia/social-domain/pages"
 import type { TFunction } from "i18next"
 
 import { RESEAU_AGENT_POST_PARAM, reseauAgentGroupeHref, reseauAgentHref } from "../../shell/reseau-agent-nav"
@@ -508,6 +509,12 @@ const ENGINE_ONLY_SENTENCES: Readonly<Record<EngineOnlyKind, { actor: string | n
   // PG-01 : avis du système, sans nom de page, rôle, sens de la décision ni motif.
   page_signatory_invite: { actor: null, system: "notifications:notificationTargets.sentence.pageSignatoryInvite" },
   page_claim_decided: { actor: null, system: "notifications:notificationTargets.sentence.pageClaimDecided" },
+  // AS-10 (antsia#184) : l'administrateur de la page qui change le rôle est nommé ; la console, la modération
+  // et le secours ne se nomment pas. La page se nomme quand le serveur la relit (`notificationRowSentence`).
+  page_role_changed: {
+    actor: "notifications:notificationTargets.sentence.pageRoleChanged",
+    system: "notifications:notificationTargets.sentence.pageRoleChangedSystem",
+  },
 		membership_changed: { actor: null, system: "notifications:notificationTargets.sentence.membershipChanged" },
 		badge_changed: { actor: null, system: "notifications:notificationTargets.sentence.badgeChanged" },
 		moderation_decision: { actor: null, system: "notifications:notificationTargets.sentence.moderationDecision" },
@@ -583,6 +590,7 @@ export interface NotificationSentenceInput {
 	 * `page_post` : la page qui a publié, nommée par le serveur (carte publique
 	 * relue) ; `null` quand elle n'est plus active — la ligne se dit alors sans
 	 * nom, jamais sous l'identité d'un signataire.
+	 * `page_role_changed` (AS-10) : la page de l'équipe, tant que le lecteur en est membre.
 	 */
 	page?: { name: string } | null
 }
@@ -603,6 +611,16 @@ export function notificationRowSentence(item: NotificationSentenceInput, t: TFun
 		const pageName = clean(item.page?.name)
 		if (pageName !== null) return t("notifications:notificationTargets.sentence.moderationDecisionPage", { page: pageName })
 	}
+	// AS-10 (antsia#184) : la page de l'équipe nommée par sa carte relue ; l'auteur du geste s'il se nomme.
+	if (item.kind === "page_role_changed") {
+		const pageName = clean(item.page?.name)
+		if (pageName !== null) {
+			const named = item.actor !== null && item.actor !== undefined
+			return named
+				? t("notifications:notificationTargets.sentence.pageRoleChangedNamed", { actor: clean(item.actor?.displayName) ?? t(UNKNOWN_ACTOR), page: pageName })
+				: t("notifications:notificationTargets.sentence.pageRoleChangedNamedSystem", { page: pageName })
+		}
+	}
 	// P14B : avis du système, jamais un nom ni un contenu.
 	if (isCommerceNotificationKind(item.kind)) return t(COMMERCE_SENTENCES[item.kind])
 	const actorName = clean(item.actor?.displayName) ?? t(UNKNOWN_ACTOR)
@@ -622,7 +640,16 @@ export interface NotificationNoteInput {
 	resolution?: { kind: string; at: number } | null
 	/** `file_withheld` : le statut VIVANT de l'analyse (une libération l'a peut-être levé). */
 	fileScanStatus?: FileScanStatus | null
+	/** `page_role_changed` (AS-10) : le rôle ACTUEL du lecteur dans l'équipe, relu par le serveur ; `null` s'il n'y est plus. */
+	pageRole?: PageTeamRole | null
 }
+
+/** AS-10 (antsia#184) : ce que le lecteur fait désormais dans l'équipe — un verbe, jamais un titre genré. */
+const PAGE_ROLE_NOTES: Readonly<Record<PageTeamRole, string>> = Object.freeze({
+	admin: "notifications:notificationTargets.pageRole.admin",
+	signatory: "notifications:notificationTargets.pageRole.signatory",
+	moderator: "notifications:notificationTargets.pageRole.moderator",
+})
 
 /**
  * La ligne de RÉSULTAT sous la phrase, ou `null` : ce qu'une invitation est
@@ -634,6 +661,11 @@ export function notificationRowNote(item: NotificationNoteInput, action: Notific
 	if (action.mode === "resolved") return action.text
 	const resolution = item.resolution ?? null
 	if (resolution !== null) return resolutionSentence(item.kind, resolution.kind, t)
+	// AS-10 : le rôle actuel, relu par le serveur ; rien quand le lecteur a quitté l'équipe.
+	if (item.kind === "page_role_changed") {
+		const role = item.pageRole ?? null
+		return role !== null && Object.hasOwn(PAGE_ROLE_NOTES, role) ? t(PAGE_ROLE_NOTES[role]) : null
+	}
 	if (item.kind === "file_withheld") {
 		const status = item.fileScanStatus ?? null
 		if (status === null) return null

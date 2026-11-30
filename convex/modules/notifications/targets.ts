@@ -17,6 +17,8 @@
  *    DIASPORA.GA route elle-même ;
  *  - `page_signatory_invite`, `page_claim_decided` (PG-01) : la page, lisible par le destinataire à
  *    l'instant (`pageGovernanceTarget`) ;
+ *  - `page_role_changed` (AS-10, antsia#184) : la page, si le destinataire est encore dans son équipe
+ *    et la lit à l'instant (`pageRoleNoticeTarget`) — l'application la mène où se lit l'équipe ;
  *  - `thematic_group_invite` (NP-04, issue #149) : la fiche du groupe, servie au destinataire à
  *    l'instant par la garde même de la fiche (`servedThematicGroupOrNull`) ;
  *  - `personal_message` (IC-09) : la conversation à deux de la paire (destinataire, acteur), active
@@ -38,7 +40,7 @@ import { contextualNotificationTarget } from "../contextualMessaging/access"
 import { owningPageOfReport } from "../moderation/policy"
 import { personalMessageNoticeThread } from "../messaging/threads"
 import { liveSignatoryRole } from "../pages/access"
-import { pageGovernanceTarget } from "../pages/governanceNoticeAccess"
+import { pageGovernanceTarget, pageRoleNoticeTarget } from "../pages/governanceNoticeAccess"
 import { servedThematicGroupOrNull } from "../thematicGroups/access"
 import { commerceNoticeView } from "./commerceAccess"
 import { isReporterNoticeKind, reporterNoticeRecipient } from "./policy"
@@ -169,6 +171,8 @@ export async function notificationOpenTargetOf(ctx: ReadCtx, row: Doc<"notificat
   if (isContextualNotificationKind(row.kind)) return await contextualNotificationTarget(ctx, row)
   // PG-01 : invitation à signer, revendication tranchée — la page, relue avec les droits du lecteur.
   if (isPageGovernanceNoticeKind(row.kind)) return await pageGovernanceTarget(ctx, row)
+  // AS-10 : changement de rôle — la page, pour un membre encore dans son équipe.
+  if (row.kind === "page_role_changed") return await pageRoleNoticeTarget(ctx, row)
   if (row.kind === "thematic_group_invite") return await thematicGroupInviteTarget(ctx, row)
   if (row.kind === "personal_message") return await personalMessageTarget(ctx, row)
   return null

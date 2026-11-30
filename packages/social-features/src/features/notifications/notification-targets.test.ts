@@ -88,6 +88,23 @@ describe("notificationTarget — une adresse par nature de sujet", () => {
 		// Profil non publié : le nom neutre, jamais une devinette.
 		expect(notificationRowSentence({ kind: "personal_message", actor: { displayName: null } }, t)).not.toContain("null")
 	})
+	it("AS-10 (antsia#184) : le changement de rôle nomme la page relue et l'administrateur qui l'a fait, dit le rôle actuel par un verbe, et mène à la page", () => {
+		const routes = { ...ROUTES, page: (handle: string) => `/page/${encodeURIComponent(handle)}` }
+		const page = { name: "Amicale des Gabonais de Lyon" }
+		expect(notificationRowSentence({ kind: "page_role_changed", actor: { displayName: "Awa NZIGOU" }, page }, t)).toBe("Awa NZIGOU a changé votre rôle dans l'équipe de la page Amicale des Gabonais de Lyon.")
+		expect(notificationRowSentence({ kind: "page_role_changed", actor: null, page }, t)).toBe("Votre rôle dans l'équipe de la page Amicale des Gabonais de Lyon a changé.")
+		expect(notificationRowSentence({ kind: "page_role_changed", actor: { displayName: "Awa NZIGOU" }, page }, tEn)).toBe("Awa NZIGOU changed your role in the Amicale des Gabonais de Lyon team.")
+		// La page ne se lit plus pour le lecteur : la phrase se dit sans nom, jamais sous un autre.
+		expect(notificationRowSentence({ kind: "page_role_changed", actor: null, page: null }, t)).toBe("Votre rôle dans l'équipe d'une page a changé.")
+		expect(notificationRowSentence({ kind: "page_role_changed", actor: { displayName: "Awa NZIGOU" }, page: null }, tEn)).toBe("Awa NZIGOU changed your role in a page team.")
+		const notice = item({ kind: "page_role_changed", actor: { handle: "awa" }, subject: subject("page", "page-1"), target: { kind: "page", pageId: "page-1", pageHandle: "amicale-lyon" } })
+		expect(notificationRowAction(notice, routes, {}, t)).toEqual({ mode: "link", kind: "page", href: "/page/amicale-lyon", label: "Ouvrir" })
+		expect(notificationRowAction({ ...notice, target: null }, routes, {}, t)).toEqual({ mode: "none" })
+		expect(notificationRowNote({ ...notice, pageRole: "admin" }, { mode: "none" }, t)).toBe("Vous administrez désormais cette page.")
+		expect(notificationRowNote({ ...notice, pageRole: "signatory" }, { mode: "none" }, t)).toBe("Vous publiez désormais au nom de cette page.")
+		expect(notificationRowNote({ ...notice, pageRole: "moderator" }, { mode: "none" }, tEn)).toBe("You now moderate comments on this page.")
+		expect(notificationRowNote({ ...notice, pageRole: null }, { mode: "none" }, t)).toBeNull()
+	})
 	it("phrase l'invitation à signer et la revendication tranchée sans acteur ni contenu, en français et en anglais ; l'invitation dit sa résolution", () => {
 		const actor = { displayName: "Personne sans rapport" }
 		expect(notificationRowSentence({ kind: "page_signatory_invite", actor }, t)).toBe("Vous êtes invité à signer pour une page. Ouvrez-la pour répondre.")
