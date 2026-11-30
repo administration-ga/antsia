@@ -47,7 +47,7 @@ import { activeMembershipStatusValidator } from "../../lib/validators"
 import { createAssociationGroupForPage } from "../diaspora/associationGroups"
 import { purgeStoredFile } from "../files/purge"
 import { acceptedCounterpartIds, blockedCounterpartIds, isBlockedBetween, isConnectedTo } from "../graph/graph"
-import { hiddenPostIds, readerMarks } from "../marks/marks"
+import { hiddenPostIds, readerMarks, readerMarksForPost } from "../marks/marks"
 import { assertSocialWriteAllowed, contentState } from "../moderation/policy"
 import { notifyPerson, resolveNotifications } from "../notifications/notify"
 import { findPublishedPersonByHandle, miniProfileCache, type PersonMiniProfile } from "../people/miniProfile"
@@ -1022,8 +1022,34 @@ export const myGroups = networkQuery({
 })
 
 /**
+ * antsia#182 (AS-03) : le mur d'un groupe d'ASSOCIATION ne sert que le publié ; son AUTEUR y lit aussi
+ * sa publication en relecture (`pending_review`), comme au fil personnel — le DTO la lui dit « en
+ * relecture » (`moderation`). Un groupe ordinaire suit la seule garde de lecture des publications.
+ */
+async function associationWallAdmits(ctx: ReadCtx, group: Doc<"thematicGroups">, post: Doc<"posts">, readerPersonId: Id<"persons">): Promise<boolean> {
+  if (group.associationPageId === undefined) return true
+  const status = (await contentState(ctx, "post", post._id))?.status
+  return status === "published" || (status === "pending_review" && hasNativePostAuthor(post) && post.authorPersonId === readerPersonId)
+}
+
+/**
+ * L'épingle suit les égards du mur (antsia#182) : lisible du lecteur, admise par le mur d'association,
+ * ni d'un auteur en blocage avec lui, ni masquée par lui ; ses marques (signet, suivi) sont les siennes.
+ */
+async function pinnedFor(ctx: QueryCtx & { person: Doc<"persons">; network: Doc<"networks">; networkId: Id<"networks"> }, group: Doc<"thematicGroups">, reader: ReaderContext): Promise<FeedItem | null> {
+  if (group.pinnedPostId === undefined) return null
+  const post = await ctx.db.get(group.pinnedPostId)
+  if (!post || post.groupId !== group._id || !(await canSeePostDoc(ctx, reader, post))) return null
+  if (!(await associationWallAdmits(ctx, group, post, ctx.person._id))) return null
+  if (hasNativePostAuthor(post) && post.authorPersonId !== ctx.person._id && (await isBlockedBetween(ctx, ctx.person._id, post.authorPersonId))) return null
+  const own = await readerMarksForPost(ctx, ctx.networkId, ctx.person._id, post._id)
+  if (own.hidden) return null
+  return await toFeedItem(ctx, post, reader, groupViewingReasonFor({ isAuthor: post.authorPersonId === ctx.person._id }), enrichment(ctx, own.marks))
+}
+
+/**
  * La FICHE d'un groupe — lisible par tout membre du réseau. L'épinglée n'y
- * transite que re-gardée : elle disparaît d'elle-même pour un non-membre.
+ * transite que re-gardée (`pinnedFor`) : elle disparaît d'elle-même pour un non-membre.
  */
 export const getGroup = networkQuery({
   feature: "groupsAndEvents",
@@ -1054,13 +1080,7 @@ export const getGroup = networkQuery({
         .withIndex("by_group_and_invitee", (q) => q.eq("groupId", group._id).eq("inviteePersonId", ctx.person._id))
         .unique(),
     ])
-    let pinned: FeedItem | null = null
-    if (group.pinnedPostId !== undefined) {
-      const post = await ctx.db.get(group.pinnedPostId)
-      if (post && post.groupId === group._id && (await canSeePostDoc(ctx, reader, post))) {
-        pinned = await toFeedItem(ctx, post, reader, groupViewingReasonFor({ isAuthor: post.authorPersonId === ctx.person._id }), enrichment(ctx))
-      }
-    }
+    const pinned = await pinnedFor(ctx, group, reader)
     const rulesVersion = thematicGroupRulesVersionInForce(group)
     return {
       groupId: group._id,
@@ -1123,7 +1143,7 @@ export const groupWall = networkQuery({
         lastExamined = post
         if (!hasNativePostAuthor(post)) continue
         if (!(await canSeePostDoc(ctx, reader, post))) continue
-        if (group.associationPageId !== undefined && (await contentState(ctx, "post", post._id))?.status !== "published") continue
+        if (!(await associationWallAdmits(ctx, group, post, ctx.person._id))) continue
         if (post.authorPersonId !== ctx.person._id) {
           if (blocked.ids.has(post.authorPersonId)) continue
           if (blocked.truncated && (await isBlockedBetween(ctx, ctx.person._id, post.authorPersonId))) continue
@@ -1178,16 +1198,23 @@ export const pinGroupPost = networkMutation({
   },
 })
 
-/** Dés-épingler — idempotent. */
+/**
+ * Dés-épingler — idempotent. antsia#182 : le geste cite l'épingle LUE (`expectedPinnedPostId`, comme
+ * pour une page) ; une autre épingle en vigueur (un second modérateur a changé l'épingle entre-temps)
+ * rend un conflit, sans rien retirer. Sans l'argument (anciens écrans), l'épingle en vigueur est retirée.
+ */
 export const unpinGroupPost = networkMutation({
   feature: "groupsAndEvents",
   minStatus: "declaree",
-  args: { groupId: v.id("thematicGroups") },
+  args: { groupId: v.id("thematicGroups"), expectedPinnedPostId: v.optional(v.union(v.id("posts"), v.null())) },
   returns: v.object({ pinned: v.literal(false) }),
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, "group.moderate", ctx.person._id)
     const { group } = await requireGroupModerator(ctx, ctx.networkId, args.groupId, ctx.person._id)
-    if (group.pinnedPostId !== undefined) await ctx.db.patch(group._id, { pinnedPostId: undefined, updatedAt: Date.now() })
+    const current = group.pinnedPostId ?? null
+    if (current === null) return { pinned: false as const }
+    if (args.expectedPinnedPostId !== undefined && args.expectedPinnedPostId !== current) return fail("conflict")
+    await ctx.db.patch(group._id, { pinnedPostId: undefined, updatedAt: Date.now() })
     return { pinned: false as const }
   },
 })

@@ -868,7 +868,8 @@ function GroupPage({
                 size="sm"
                 variant="ghost"
                 onClick={() => {
-                  void unpin({ networkId, groupId })
+                  // antsia#182 : le geste cite l'épingle lue ; une épingle changée entre-temps rend un conflit.
+                  void unpin({ networkId, groupId, expectedPinnedPostId: group.pinned?._id ?? null })
                     .then(() => toast.success(t("groupsPanel.toast.unpinned")))
                     .catch((error: unknown) => toast.error(groupActionErrorText(error, "reseau:groupsPanel.toast.unpinFailed", t)))
                 }}

@@ -811,3 +811,68 @@ describe("recette du 20/11 — le journal du groupe d'une association", () => {
     expect(await journalSize(t)).toBe(before)
   })
 })
+
+/**
+ * antsia#182 (AS-03, AS-08) : le mur et l'épingle du groupe d'une association suivent les mêmes
+ * égards ; l'auteur lit sa publication en relecture ; désépingler cite l'épingle lue.
+ */
+describe("groupe d'association — relecture, égards de l'épingle, désépinglage versionné (antsia#182)", () => {
+  async function inReview(t: T, networkId: Id<"networks">, postId: Id<"posts">, ownerPersonId: Id<"persons">) {
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query("moderationContentStates").withIndex("by_target", (q) => q.eq("targetKind", "post").eq("targetId", postId)).unique()
+      if (row) await ctx.db.patch(row._id, { status: "pending_review", ownerPersonId })
+      else await ctx.db.insert("moderationContentStates", { networkId, targetKind: "post", targetId: postId, ownerPersonId, status: "pending_review", createdAt: ASSOCIATION_NOW, updatedAt: ASSOCIATION_NOW })
+    })
+  }
+  const publishIn = async (networkId: Id<"networks">, groupId: Id<"thematicGroups">, author: Person, body: string, idempotencyKey: string) =>
+    (await author.as.mutation(api.modules.posts.posts.publish, { networkId, body, audience: "group", groupId, reach: "diaspora", alsoOnRoot: false, idempotencyKey })).postId
+  const wallIds = async (person: Person, networkId: Id<"networks">, groupId: Id<"thematicGroups">) =>
+    (await person.as.query(api.modules.thematicGroups.thematicGroups.groupWall, { networkId, groupId })).items.map((item) => item._id)
+
+  it("l'auteur lit sa publication en relecture, marquée comme telle ; les autres membres ne la lisent pas", async () => {
+    const t = testConvex()
+    const { networkId, bob, carla, groupId } = await associationGroupFixture(t)
+    const postId = await publishIn(networkId, groupId, carla, "Publication de l'adhérente, en relecture.", "relecture-182")
+    await inReview(t, networkId, postId, carla.personId)
+    const mine = await carla.as.query(api.modules.thematicGroups.thematicGroups.groupWall, { networkId, groupId })
+    expect(mine.items.map((item) => item._id)).toEqual([postId])
+    expect(mine.items[0]?.moderation).toBe("pending_review")
+    expect(await wallIds(bob, networkId, groupId)).toEqual([])
+  })
+
+  it("l'épingle suit les égards du mur : publiée seulement pour autrui, masquée par le lecteur absente, signet du lecteur dit", async () => {
+    const t = testConvex()
+    const { networkId, alice, bob, carla, groupId } = await associationGroupFixture(t)
+    const G = api.modules.thematicGroups.thematicGroups
+    const postId = await publishIn(networkId, groupId, carla, "Annonce de l'adhérente.", "epingle-182")
+    await alice.as.mutation(G.pinGroupPost, { networkId, groupId, postId })
+    // Signet de Bob : la fiche le lui dit sur l'épingle.
+    await bob.as.mutation(api.modules.marks.marks.toggleMark, { networkId, postId, kind: "bookmark" })
+    expect((await bob.as.query(G.getGroup, { networkId, groupId })).pinned?.viewer.bookmarked).toBe(true)
+    // Masquée par Bob : l'épingle disparaît pour lui seul.
+    await bob.as.mutation(api.modules.marks.marks.hidePost, { networkId, postId })
+    expect((await bob.as.query(G.getGroup, { networkId, groupId })).pinned).toBeNull()
+    expect((await alice.as.query(G.getGroup, { networkId, groupId })).pinned?._id).toBe(postId)
+    // En relecture : l'épingle n'est plus servie à autrui ; son autrice la lit encore.
+    await inReview(t, networkId, postId, carla.personId)
+    expect((await alice.as.query(G.getGroup, { networkId, groupId })).pinned).toBeNull()
+    expect((await carla.as.query(G.getGroup, { networkId, groupId })).pinned?._id).toBe(postId)
+  })
+
+  it("désépingler cite l'épingle lue : une autre épingle en vigueur rend un conflit ; l'épingle lue se retire", async () => {
+    const t = testConvex()
+    const { networkId, alice, bob, carla, groupId } = await associationGroupFixture(t)
+    const G = api.modules.thematicGroups.thematicGroups
+    const first = await publishIn(networkId, groupId, carla, "Première annonce.", "epingle-182-a")
+    const second = await publishIn(networkId, groupId, carla, "Seconde annonce.", "epingle-182-b")
+    await alice.as.mutation(G.pinGroupPost, { networkId, groupId, postId: first })
+    // Bob a lu la première ; Alice épingle la seconde entre-temps.
+    await alice.as.mutation(G.pinGroupPost, { networkId, groupId, postId: second })
+    expect(await codeOf(bob.as.mutation(G.unpinGroupPost, { networkId, groupId, expectedPinnedPostId: first }))).toBe("conflict")
+    expect(await t.run(async (ctx) => (await ctx.db.get(groupId))?.pinnedPostId)).toBe(second)
+    expect(await bob.as.mutation(G.unpinGroupPost, { networkId, groupId, expectedPinnedPostId: second })).toEqual({ pinned: false })
+    expect(await t.run(async (ctx) => (await ctx.db.get(groupId))?.pinnedPostId ?? null)).toBeNull()
+    // Rien d'épinglé : idempotent, quel que soit l'argument.
+    expect(await bob.as.mutation(G.unpinGroupPost, { networkId, groupId, expectedPinnedPostId: second })).toEqual({ pinned: false })
+  })
+})

@@ -426,6 +426,16 @@ const FICHE_MEMBRE = {
   canManage: false,
 }
 
+describe("GroupsPanel — désépingler cite l'épingle lue (antsia#182)", () => {
+  it("un modérateur désépingle en citant la publication épinglée qu'il voit", async () => {
+    mocks.queries.getGroup = ok({ ...FICHE_MEMBRE, myRole: "moderator", pinned: { _id: "post-epingle" } })
+    monter({ groupId: "g1" })
+
+    fireEvent.click(screen.getByRole("button", { name: "Dés-épingler" }))
+    await waitFor(() => expect(mocks.mutations.unpinGroupPost).toHaveBeenCalledWith({ networkId: TEST_NETWORK_ID, groupId: "g1", expectedPinnedPostId: "post-epingle" }))
+  })
+})
+
 describe("GroupsPanel — ouverture adressable (R-13)", () => {
   it("ouvrir une carte DEMANDE l'URL et ne bascule RIEN localement", () => {
     mocks.queries.myGroups = ok({ items: [group("g1", "Archivistes du Trésor")], truncated: false })
