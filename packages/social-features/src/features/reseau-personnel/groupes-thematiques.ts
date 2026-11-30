@@ -112,6 +112,20 @@ export function canInviteToGroup(role: ThematicGroupRole | null): boolean {
  * Le nom proposé est-il recevable ? Miroir ALLÉGÉ d'`assertThematicGroupName`
  * — `null` quand ça passe, la phrase du refus sinon.
  */
+/**
+ * DS-09 (antsia#177) : l'entrée « Créer un groupe » selon la règle du réseau, lue au serveur
+ * (`creationPolicy`). En chargement ou en panne : absente (aucun bouton qui promet) ; au statut
+ * requis : ouverte ; en dessous : fermée, avec sa raison (le statut minimal du réseau). Le serveur
+ * garde sa garde : un bouton montré n'est pas une permission.
+ */
+export type CreateGroupEntry = { readonly kind: "hidden" } | { readonly kind: "open" } | { readonly kind: "closed"; readonly reasonKey: string }
+
+export function createGroupEntryFor(policy: { readonly canCreate: boolean; readonly minStatus: "en_attente" | "declaree" | "verifiee" } | undefined): CreateGroupEntry {
+  if (policy === undefined) return { kind: "hidden" }
+  if (policy.canCreate) return { kind: "open" }
+  return { kind: "closed", reasonKey: `groupsPanel.create.closed.${policy.minStatus}` }
+}
+
 export function validateGroupName(raw: string, t: TFunction): string | null {
   const name = raw.trim()
   if (name.length < GROUP_NAME_MIN_LENGTH || name.length > GROUP_NAME_MAX_LENGTH) {

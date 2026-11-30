@@ -148,7 +148,12 @@
       "visibility": "La fiche du groupe (nom, description, effectif) est visible de tout le réseau ; les publications, des seuls membres.",
       "cancel": "Annuler",
       "submit": "Créer",
-      "submitting": "Création…"
+      "submitting": "Création…",
+      "closed": {
+        "en_attente": "Créer un groupe demande une adhésion confirmée à ce réseau.",
+        "declaree": "Créer un groupe est réservé aux membres déclarés de ce réseau.",
+        "verifiee": "Créer un groupe est réservé aux membres vérifiés de ce réseau."
+      }
     },
     "page": {
       "notAccessible": "Ce groupe n'est plus accessible.",

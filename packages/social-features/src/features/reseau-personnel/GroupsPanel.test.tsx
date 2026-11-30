@@ -70,6 +70,9 @@ function emptyAnswer(query: string): QueryMock {
   switch (query) {
     case "myGroups":
       return ok({ items: [], truncated: false })
+    // DS-09 : par défaut, la règle de création du réseau admet le lecteur (ANTSIA, membre déclaré).
+    case "creationPolicy":
+      return ok({ canCreate: true, minStatus: "declaree" })
     case "listInviteCandidates":
     case "listTransferCandidates":
       return ok({ items: [], truncated: false })
@@ -97,6 +100,7 @@ vi.mock("@antsia/api/engine", () => ({
           paginateMyInvites: "paginateMyInvites",
           myGroups: "myGroups",
           discover: "discover",
+          creationPolicy: "creationPolicy",
           respondInvite: "respondInvite",
           join: "join",
           create: "create",
@@ -339,6 +343,29 @@ describe("GroupsPanel — l'annuaire (R-08)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Accepter" }))
     await waitFor(() => expect(mocks.mutations.respondInvite).toHaveBeenCalledWith({ networkId: TEST_NETWORK_ID, inviteId: "i1", accept: true }))
     await waitFor(() => expect(onOpenGroup).toHaveBeenCalledWith("g3"))
+  })
+})
+
+describe("GroupsPanel — « Créer un groupe » suit la règle du réseau (DS-09)", () => {
+  it("au statut requis : l'entrée est ouverte et déplie le formulaire", () => {
+    monter()
+    expect(mocks.queryCalls).toContainEqual(["creationPolicy", { networkId: TEST_NETWORK_ID }])
+    fireEvent.click(screen.getByRole("button", { name: "Créer un groupe" }))
+    expect(screen.getByRole("form", { name: "Créer un groupe" })).toBeTruthy()
+  })
+
+  it("sous le statut requis (vérifiée sur DIASPORA.GA) : l'entrée est fermée et dit sa raison", () => {
+    mocks.queries.creationPolicy = ok({ canCreate: false, minStatus: "verifiee" })
+    monter()
+    const button = screen.getByRole("button", { name: "Créer un groupe" }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(screen.getByText("Créer un groupe est réservé aux membres vérifiés de ce réseau.")).toBeTruthy()
+  })
+
+  it("règle en chargement : aucune entrée qui promet", () => {
+    mocks.queries.creationPolicy = { ...ok(undefined), isPending: true, fetchStatus: "fetching" }
+    monter()
+    expect(screen.queryByRole("button", { name: "Créer un groupe" })).toBeNull()
   })
 })
 

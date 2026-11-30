@@ -148,7 +148,12 @@
       "visibility": "The group's card (name, description, member count) is visible to the whole network; its posts, to members only.",
       "cancel": "Cancel",
       "submit": "Create",
-      "submitting": "Creating…"
+      "submitting": "Creating…",
+      "closed": {
+        "en_attente": "Creating a group requires a confirmed membership of this network.",
+        "declaree": "Creating a group is reserved for declared members of this network.",
+        "verifiee": "Creating a group is reserved for verified members of this network."
+      }
     },
     "page": {
       "notAccessible": "This group is no longer accessible.",
