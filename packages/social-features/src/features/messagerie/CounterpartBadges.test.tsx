@@ -149,6 +149,19 @@ describe("MessagerieListView — le badge dans la ligne du correspondant (IM-09)
 	})
 	afterEach(() => __resetListStatesForTests())
 
+	it("le pays est rendu pour un profil publié, uniquement quand la projection le fournit", () => {
+		const privateProfile = thread("prive", "Brice", [])
+		const neutral = thread("neutre", "Marie", [])
+		neutral.counterpart = { ...neutral.counterpart, source: "account", handle: null }
+		const slot = vi.fn(({ handle }: { handle: string }) => handle === "visible" ? <span>Gabon</span> : null)
+		renderWithEngine(<MessagerieListView variant="page" nav={nav} unread={0}
+			source={source([thread("visible", NAME, ["verified"]), privateProfile, neutral])}
+			destinationMode stateScope={scope} />, { ConversationCounterpartRenderer: slot })
+		expect(screen.getByRole("button", { name: /Awa NDONG/ }).textContent).toContain("Gabon")
+		expect(screen.getByRole("button", { name: /Brice/ }).textContent).not.toContain("Gabon")
+		expect(slot.mock.calls.map(([props]) => props.handle)).not.toContain("neutre")
+	})
+
 	it("un correspondant vérifié porte son signe après le nom ; « Communauté » seul, aucun", () => {
 		const { container } = renderWithEngine(<MessagerieListView variant="page" nav={nav} unread={0} source={source([thread("verifie", NAME, ["verified"]), thread("communaute", "Brice", ["community"])])} destinationMode stateScope={scope} />)
 		const verified = screen.getByRole("button", { name: /Awa NDONG/ })

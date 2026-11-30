@@ -56,6 +56,7 @@ export const backfillDirectoryPlaces = migrations.define({
  */
 export const backfillPostTags = migrations.define({
   table: "posts",
+  batchSize: 32,
   migrateOne: async (ctx, post) => {
     await syncPostTags(ctx, post._id)
   },

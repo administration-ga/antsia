@@ -135,6 +135,8 @@ const WALL_PAGE_SIZE = 20
 
 export function GroupsPanel({
   groupId,
+  createGroup = false,
+  country,
   now,
   onTag,
   onMention,
@@ -147,6 +149,8 @@ export function GroupsPanel({
    * page se partage, se recharge, et « Retour » du navigateur la referme.
    */
   groupId: string | null
+  createGroup?: boolean
+  country?: string
   now: number
   onTag?: (tag: string) => void
   onMention?: (handle: string) => void
@@ -161,14 +165,20 @@ export function GroupsPanel({
     // L'identifiant vient de l'URL : il n'est pas DEVINÉ, le serveur refuse une référence inventée.
     return <GroupPage groupId={view.groupId as GroupId} now={now} onTag={onTag} onMention={onMention} onBack={onBack} />
   }
-  return <GroupsDirectory onOpen={(id) => onOpenGroup(String(id))} />
+  if (createGroup) {
+    return <>
+      <BackToGroups onBack={onBack} />
+      <CreateGroupCard country={country} onCreated={onOpenGroup} onCancel={onBack} />
+    </>
+  }
+  return <GroupsDirectory country={country} onOpen={(id) => onOpenGroup(String(id))} />
 }
 
 // ═══════════════════════════════════════════════════════════════
 // L'annuaire — invitations, mes groupes, création, découverte
 // ═══════════════════════════════════════════════════════════════
 
-function GroupsDirectory({ onOpen }: { onOpen: (groupId: GroupId) => void }) {
+function GroupsDirectory({ country, onOpen }: { country?: string; onOpen: (groupId: GroupId) => void }) {
   const { t } = useTranslation("reseau")
   const { networkId } = useNetwork()
   const home = useRoutes().home()
@@ -181,7 +191,7 @@ function GroupsDirectory({ onOpen }: { onOpen: (groupId: GroupId) => void }) {
   const mine = useAuthenticatedConvexQuery(api.modules.thematicGroups.thematicGroups.myGroups, { networkId })
   const discovered = useAuthenticatedConvexQuery(
     api.modules.thematicGroups.thematicGroups.discover,
-    submitted.length > 0 ? { networkId, query: submitted } : { networkId },
+    { networkId, ...(country ? { country } : {}), ...(submitted ? { query: submitted } : {}) },
   )
   const join = useMutation(api.modules.thematicGroups.thematicGroups.join)
 
@@ -208,7 +218,7 @@ function GroupsDirectory({ onOpen }: { onOpen: (groupId: GroupId) => void }) {
         <GroupInvites onOpen={onOpen} />
       </ReseauPaginatedErrorBoundary>
 
-      <CreateGroupCard onCreated={onOpen} />
+      <CreateGroupCard country={country} onCreated={onOpen} />
 
       {/* ── Mes groupes ── */}
       <section aria-label={t("groupsPanel.directory.mine")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -472,10 +482,10 @@ function GroupCardRow({
 }
 
 /** Créer un groupe — replié derrière son bouton, clé tirée AU MONTAGE. */
-function CreateGroupCard({ onCreated }: { onCreated: (groupId: GroupId) => void }) {
+function CreateGroupCard({ onCreated, onCancel, country }: { country?: string; onCreated: (groupId: GroupId) => void; onCancel?: () => void }) {
   const { t } = useTranslation("reseau")
   const { networkId } = useNetwork()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(onCancel !== undefined)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [submitting, setSubmitting] = useState(false)
@@ -521,6 +531,7 @@ function CreateGroupCard({ onCreated }: { onCreated: (groupId: GroupId) => void 
           void create({
             networkId,
             name: name.trim(),
+            ...(country ? { country } : {}),
             ...(description.trim().length > 0 ? { description: description.trim() } : {}),
             idempotencyKey,
           })
@@ -557,7 +568,7 @@ function CreateGroupCard({ onCreated }: { onCreated: (groupId: GroupId) => void 
         />
         <p style={MUTED_TEXT_STYLE}>{t("groupsPanel.create.visibility")}</p>
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-          <Button style={themedActionStyle("cancel", "ghost")} type="button" variant="outline" onClick={() => setOpen(false)}>
+          <Button style={themedActionStyle("cancel", "ghost")} type="button" variant="outline" onClick={onCancel ?? (() => setOpen(false))}>
             {t("groupsPanel.create.cancel")}
           </Button>
           <Button type="submit" disabled={submitting || validateGroupName(name, t) !== null} style={RESEAU_PRIMARY_ACTION_STYLE}>

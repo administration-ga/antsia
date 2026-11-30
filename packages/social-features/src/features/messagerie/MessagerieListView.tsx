@@ -36,6 +36,7 @@ import { useTranslation } from "react-i18next"
 import { PresenceDot, type PresenceState } from "../iappel/presence-dot"
 import { Avatar } from "../reseau-personnel/Avatar"
 import { GroupeAvatar } from "./GroupeAvatar"
+import { useOptionalNetwork } from "@antsia/api/network"
 import { CounterpartBadges } from "./CounterpartBadges"
 import { InboxFilingProvider, ThreadOptions, type InboxFiling } from "./InboxFiling"
 import { ReseauPaginatedErrorBoundary } from "../../shell/ReseauPaginatedErrorBoundary"
@@ -185,6 +186,8 @@ function ConversationList({
 	renderContextualList,
 }: MessagerieListViewProps & { reads: InboxReads; filing?: InboxFiling }) {
 	const { t, i18n } = useTranslation("messagerie")
+	const network = useOptionalNetwork()
+	const Country = network?.ConversationCounterpartRenderer
 	const timeZone = useViewerTimeZone()
 	const tools = useIcomContactTools()
 	const showQuickActions = Boolean(tools) && open
@@ -561,6 +564,9 @@ function ConversationList({
 														<span className="msg-row-name">
 															{filing && fil.shelf === "pinned" && <Pin size={13} aria-label={t("inboxFiling.pinned")} />} {nom}
 															<CounterpartBadges badges={fil.counterpart.badges} size={variant === "page" ? 15 : 13} />
+															{Country && network && fil.counterpart.source === "published" && fil.counterpart.handle ? (
+																<Country networkId={network.networkId} handle={fil.counterpart.handle} />
+															) : null}
 															{presenceOf ? (
 																<PresenceDot
 																	state={
