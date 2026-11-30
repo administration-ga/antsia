@@ -15,7 +15,7 @@ const personal: EvenementListItem = {
   eventId: "personal" as Id<"events">, title: "Invitation personnelle", description: null, location: null,
   startAt: NOW + 1_800_000, endAt: NOW + 3_600_000, timeZone: "UTC", status: "scheduled", cancelledAt: null,
   isOrganizer: false, myParticipation: { participationId: "participation" as Id<"eventParticipants">, status: "pending" },
-  organizer: { personId: "person" as Id<"persons">, displayName: "Awa NDONG", handle: "awa", headline: null, avatarUrl: null, source: "published" },
+  organizer: { personId: "person" as Id<"persons">, displayName: "Awa NDONG", handle: "awa", headline: null, avatarUrl: null, source: "published", badges: [] },
   participantCount: 1, acceptedCount: 0, announcePostId: null, createdAt: NOW,
 }
 

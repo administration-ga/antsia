@@ -84,6 +84,7 @@ function makeEvent(overrides: MakeEventOverrides): EvenementListItem {
       headline: null,
       avatarUrl: null,
       source: "published",
+      badges: [],
     },
     participantCount: 1,
     acceptedCount: 0,

@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/ConversationHeader.tsx @ ad2e7fdc2 — adaptations : TQ* — branche poste élaguée (prop `eyebrow`, la fonction au-dessus du titre, ADR-0021 du socle) ; libellés traduits (espace de noms `messagerie`, clés `conversationHeader.*`, `callActionsFor(…, t)`) ; doctrine d'appel du moteur (`calls.direct.callMember`, `calls.groupCalls.startFromThread`) au lieu de `callByHandle` et de l'évènement de réunion. ; IM-01 (IC-04) : boutons d'appel retirés quand l'application déclare `callsAvailable={false}` ; IC-03 : emplacement `protection` après les appels (« Signaler ou bloquer » la personne d'un fil à deux, rendu par la vue).
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/ConversationHeader.tsx @ ad2e7fdc2 — adaptations : TQ* — branche poste élaguée (prop `eyebrow`, la fonction au-dessus du titre, ADR-0021 du socle) ; libellés traduits (espace de noms `messagerie`, clés `conversationHeader.*`, `callActionsFor(…, t)`) ; doctrine d'appel du moteur (`calls.direct.callMember`, `calls.groupCalls.startFromThread`) au lieu de `callByHandle` et de l'évènement de réunion. ; IM-01 (IC-04) : boutons d'appel retirés quand l'application déclare `callsAvailable={false}` ; IC-03 : emplacement `protection` après les appels (« Signaler ou bloquer » la personne d'un fil à deux, rendu par la vue). ; IM-09 : badges de confiance du correspondant en signes après le nom (`CounterpartBadges`) et emplacement `counterpartSlot` rempli par l'application (`NetworkProvider.ConversationCounterpartRenderer`), décrits au bouton d'identité (`aria-describedby`).
 "use client"
 
 /**
@@ -23,6 +23,14 @@
  * bloquer » de la personne d'un fil à deux (`PersonProtectionMenu`). L'en-tête
  * reste une présentation : aucune mutation, aucune feuille ici.
  *
+ * IM-09 : le correspondant d'un fil à deux porte ses BADGES (calculés par le
+ * serveur, en signes après le nom) et, quand l'application le déclare,
+ * l'EMPLACEMENT qu'elle remplit (`counterpartSlot`, déjà rendu par la vue : le
+ * pays chez DIASPORA.GA). Les deux vivent DANS le bouton d'identité : rien
+ * d'interactif, et le bouton les annonce en description (`aria-describedby`),
+ * son nom accessible restant celui de son geste. Sans badge ni emplacement,
+ * l'en-tête est rendu à l'identique (antsia.ga).
+ *
  * ⚠️ Le 1:1 appelle une personne au profil PUBLIÉ (`calls.direct.callMember`),
  * dont le HANDLE est l'adresse. Un correspondant sans profil publié n'en a
  * pas, et `callActionsFor` retire alors les boutons plutôt que de les laisser
@@ -30,10 +38,12 @@
  */
 
 import { useCallsAvailable } from "@antsia/api/network"
+import type { Badge } from "@antsia/social-domain/badges"
 import { ArrowLeft, ChevronDown, Phone, Users, Video } from "lucide-react"
-import type { ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { callActionsFor, type CallConversationKind } from "./call-actions"
+import { CounterpartBadges, counterpartBadgeSigns } from "./CounterpartBadges"
 import {
 	isCompactPose,
 	isRepliablePose,
@@ -66,6 +76,10 @@ export interface ConversationHeaderProps {
 	onToggleOpen?: () => void
 	/** IC-03 : « Signaler ou bloquer », rendu par la vue, en dernier dans la rangée. */
 	protection?: ReactNode
+	/** IM-09 : les badges CALCULÉS par le serveur pour le correspondant d'un fil à deux. */
+	badges?: readonly Badge[] | null
+	/** IM-09 : l'emplacement de l'application, déjà rendu par la vue — une présentation seule. */
+	counterpartSlot?: ReactNode
 }
 
 export function ConversationHeader({
@@ -86,6 +100,8 @@ export function ConversationHeader({
 	open = true,
 	onToggleOpen,
 	protection,
+	badges,
+	counterpartSlot,
 }: ConversationHeaderProps) {
 	const { t } = useTranslation("messagerie")
 	// IM-01 : une application sans appels (`callsAvailable={false}`) ne propose ni audio, ni vidéo, ni appel de groupe.
@@ -99,6 +115,12 @@ export function ConversationHeader({
 		},
 		t,
 	)
+	// IM-09 : ce qui suit le nom (badges, puis emplacement de l'application), décrit au bouton d'identité.
+	const badgesId = useId()
+	const slotId = useId()
+	const withBadges = counterpartBadgeSigns(badges).length > 0
+	const withSlot = counterpartSlot !== undefined && counterpartSlot !== null
+	const describedBy = [withBadges ? badgesId : null, withSlot ? slotId : null].filter((id) => id !== null).join(" ")
 	const repliable = isRepliablePose(variant) && onToggleOpen !== undefined
 	const withProtection = protection !== undefined && protection !== null
 	// La marge du bord, en pose compacte, revient au DERNIER élément de la rangée.
@@ -155,6 +177,7 @@ export function ConversationHeader({
 				className="msg-head"
 				aria-label={identityLabel}
 				aria-expanded={repliable && !identityOpensTarget ? open : undefined}
+				aria-describedby={describedBy.length > 0 ? describedBy : undefined}
 				onClick={identityAction}
 				// L'en-tête n'est cliquable que s'il mène quelque part.
 				disabled={identityAction === undefined}
@@ -166,9 +189,29 @@ export function ConversationHeader({
 			>
 				{avatar}
 				<span className="msg-row-main">
-					<span className="msg-head-title" id={titleId}>
-						{title}
-					</span>
+					{withBadges || withSlot ? (
+						/* Le nom d'abord, puis les badges, entiers ; l'emplacement cède sa
+						   largeur le premier quand la rangée manque de place. */
+						<span className="msg-head-line">
+							<span className="msg-head-title" id={titleId}>
+								{title}
+							</span>
+							{withBadges ? (
+								<span className="msg-head-badges" id={badgesId}>
+									<CounterpartBadges badges={badges} size={variant === "page" ? 16 : 14} />
+								</span>
+							) : null}
+							{withSlot ? (
+								<span className="msg-head-slot" id={slotId}>
+									{counterpartSlot}
+								</span>
+							) : null}
+						</span>
+					) : (
+						<span className="msg-head-title" id={titleId}>
+							{title}
+						</span>
+					)}
 					{subtitle !== undefined && subtitle !== null ? (
 						<span className="msg-row-preview">{subtitle}</span>
 					) : null}

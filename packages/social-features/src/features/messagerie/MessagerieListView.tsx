@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/MessagerieListView.tsx @ ad2e7fdc2 — adaptations : branche « poste » élaguée (sur-titre de la fonction `poste.positionTitle`, commentaires de l'espace de poste) ; DTO du moteur (`threadId` au lieu de `chatId`, `counterpart.personId`, nom NULLABLE → libellé neutre traduit) ; aperçu composé par `apercuFil` (vocal, pièces, appel, retrait — le moteur ne dénormalise que la nature du dernier message) et pictogramme des pièces sur `attachments` ; dates dans la langue courante (`formatThreadTime(…, i18n.language)`) ; toutes les chaînes d'interface traduites (clés `messagerieListView.*`, pluriels) ; présence lue par personne (`presenceOf(personId)`) ; préférence de fuseau fournie par useViewerTimeZone ; PA6 : dates et jours civils dans le fuseau personnel du lecteur (repli appareil) ; CC-5 : filtre « Mises en relation » servi par la liste contextuelle injectée (`renderContextualList`), dans les deux présentations ; P05 : en destination, une fenêtre vide non terminale n'affirme aucun vide (aveu « parmi celles déjà chargées » et « Charger plus pour chercher »).
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/MessagerieListView.tsx @ ad2e7fdc2 — adaptations : branche « poste » élaguée (sur-titre de la fonction `poste.positionTitle`, commentaires de l'espace de poste) ; DTO du moteur (`threadId` au lieu de `chatId`, `counterpart.personId`, nom NULLABLE → libellé neutre traduit) ; aperçu composé par `apercuFil` (vocal, pièces, appel, retrait — le moteur ne dénormalise que la nature du dernier message) et pictogramme des pièces sur `attachments` ; dates dans la langue courante (`formatThreadTime(…, i18n.language)`) ; toutes les chaînes d'interface traduites (clés `messagerieListView.*`, pluriels) ; présence lue par personne (`presenceOf(personId)`) ; préférence de fuseau fournie par useViewerTimeZone ; PA6 : dates et jours civils dans le fuseau personnel du lecteur (repli appareil) ; CC-5 : filtre « Mises en relation » servi par la liste contextuelle injectée (`renderContextualList`), dans les deux présentations ; P05 : en destination, une fenêtre vide non terminale n'affirme aucun vide (aveu « parmi celles déjà chargées » et « Charger plus pour chercher »). ; IM-09 : badges de confiance du correspondant en signes après son nom (`CounterpartBadges`, calculés par le serveur).
 // L'import inutilisé ChevronDown reste retiré ; le hook de fuseau est une dépendance exécutable.
 "use client"
 
@@ -36,6 +36,7 @@ import { useTranslation } from "react-i18next"
 import { PresenceDot, type PresenceState } from "../iappel/presence-dot"
 import { Avatar } from "../reseau-personnel/Avatar"
 import { GroupeAvatar } from "./GroupeAvatar"
+import { CounterpartBadges } from "./CounterpartBadges"
 import { InboxFilingProvider, ThreadOptions, type InboxFiling } from "./InboxFiling"
 import { ReseauPaginatedErrorBoundary } from "../../shell/ReseauPaginatedErrorBoundary"
 import { IcomContactActions, useIcomContactTools } from "./IcomContactActions"
@@ -559,6 +560,7 @@ function ConversationList({
 														    l'accompagne en `sr-only` (cf. `PresenceDot`). */}
 														<span className="msg-row-name">
 															{filing && fil.shelf === "pinned" && <Pin size={13} aria-label={t("inboxFiling.pinned")} />} {nom}
+															<CounterpartBadges badges={fil.counterpart.badges} size={variant === "page" ? 15 : 13} />
 															{presenceOf ? (
 																<PresenceDot
 																	state={

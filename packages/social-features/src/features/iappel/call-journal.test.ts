@@ -20,7 +20,7 @@ import {
 const OTHER = "persons_other"
 
 function label(displayName: string | null): CounterpartLabel {
-	return { displayName, handle: null, headline: null, avatarUrl: null, source: displayName === null ? "unknown" : "published" }
+	return { displayName, handle: null, headline: null, avatarUrl: null, source: displayName === null ? "unknown" : "published", badges: [] }
 }
 
 function row(over: Partial<CallHistoryRow> = {}): CallHistoryRow {
