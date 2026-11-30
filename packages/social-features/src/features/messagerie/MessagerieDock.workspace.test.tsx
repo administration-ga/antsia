@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
 	presentation: "workspace" as string | undefined,
 	prefix: "dock-workspace-0:",
 	register: vi.fn(() => vi.fn()),
+	callsAvailable: true,
 }))
 vi.mock("@antsia/api/network", () => ({
 	useNetwork: () => ({
@@ -27,7 +28,7 @@ vi.mock("@antsia/api/network", () => ({
 		messagesPresentation: state.presentation,
 	}),
 	useRoutes: () => ({ home: () => "/fil", messages: () => "/messages" }),
-	useCallsAvailable: () => true,
+	useCallsAvailable: () => state.callsAvailable,
 }))
 vi.mock("@antsia/api/routing", () => ({
 	usePathname: () => state.pathname,
@@ -61,6 +62,7 @@ beforeEach(() => {
 	state.prefix = `dock-workspace-${network}:`
 	state.pathname = "/fil"
 	state.presentation = "workspace"
+	state.callsAvailable = true
 	state.register.mockClear()
 	window.sessionStorage.clear()
 })
@@ -95,6 +97,28 @@ describe("MessagerieDock — Messages hébergé par la coque de l'application (�
 		window.sessionStorage.setItem(`${state.prefix}messagerie-dock:v6`, JSON.stringify({ v: 6, open: true, floating: false, view: { kind: "list" }, drafts: {}, media: {} }))
 		render(<MessagerieDock />)
 		expect(collapseButton().getAttribute("aria-expanded")).toBe("true")
+	})
+})
+
+describe("MessagerieDock — la rangée d'onglets de la carte hébergée (« workspace »)", () => {
+	/** La carte dépliée et à sa racine (la liste) : là où la rangée d'onglets se montre. */
+	function openCard() {
+		window.sessionStorage.setItem(`${state.prefix}messagerie-dock:v6`, JSON.stringify({ v: 6, open: true, floating: false, view: { kind: "list" }, drafts: {}, media: {} }))
+	}
+
+	it("appels fermés : une seule vue servie, ni la barre ni sa rangée dans la carte", () => {
+		state.callsAvailable = false
+		openCard()
+		const view = render(<MessagerieDock />)
+		expect(screen.getByText("Liste des discussions")).toBeTruthy()
+		expect(screen.queryByRole("tablist")).toBeNull()
+		expect(view.container.querySelector(".icom-tabs")).toBeNull()
+	})
+
+	it("appels proposés : deux vues, la rangée se rend avec ses deux onglets", () => {
+		openCard()
+		render(<MessagerieDock />)
+		expect(screen.getAllByRole("tab")).toHaveLength(2)
 	})
 })
 

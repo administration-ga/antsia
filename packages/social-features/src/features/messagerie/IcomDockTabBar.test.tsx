@@ -60,9 +60,11 @@ describe("IcomDockTabBar — Messages hébergé par la coque de l'application (�
 		expect(tabNames()).toEqual(["Conversations", "Appels"])
 	})
 
-	it("appels fermés : la seule vue des conversations", () => {
-		renderWithEngine(<IcomDockTabBar activeTab="ichat" voicemailBadge={BADGE} onSelect={vi.fn()} />, { callsAvailable: false, messagesPresentation: "workspace" })
-		expect(tabNames()).toEqual(["Conversations"])
+	it("appels fermés : une seule vue servie, aucune rangée d'onglets (ni la barre ni un onglet unique)", () => {
+		const view = renderWithEngine(<IcomDockTabBar activeTab="ichat" voicemailBadge={BADGE} onSelect={vi.fn()} />, { callsAvailable: false, messagesPresentation: "workspace" })
+		expect(screen.queryByRole("tablist")).toBeNull()
+		expect(screen.queryByRole("tab")).toBeNull()
+		expect(view.container.querySelector(".icom-tabs")).toBeNull()
 		expect(screen.queryByText("3 messages vocaux non écoutés")).toBeNull()
 	})
 

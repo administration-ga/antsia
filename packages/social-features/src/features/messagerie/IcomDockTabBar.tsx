@@ -12,7 +12,8 @@
  *  - sous la navigation par destinations (ANTSIA), les Statuts n'y sont pas, et chaque brique
  *    porte le nom de sa vue (`ICOM_VIEWS`) ; de même quand Messages est hébergé par la coque de
  *    l'application (présentation `"workspace"`, DIASPORA.GA), qui retire aussi Relations : la
- *    carte offre les mêmes vues que la page (`useMessagesLayout()`) ;
+ *    carte offre les mêmes vues que la page (`useMessagesLayout()`) ; une seule vue servie (appels
+ *    fermés) : la barre ne se rend pas, aucune rangée d'un seul onglet (`icomDockTabBarShown`) ;
  *  - IC-02 : iAppel porte la pastille des messages vocaux non écoutés, avec sa phrase.
  *
  * Mêmes classes que la carte (`.icom-tabs`, `.icom-tab*`, feuille `messagerie-styles`).
@@ -21,7 +22,7 @@ import { useCallsAvailable } from "@antsia/api/network"
 import { Camera, MessageCircle, Phone, Users } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { visibleIcomDockTabs, type IcomDockTabId } from "./icom-dock"
+import { icomDockTabBarShown, visibleIcomDockTabs, type IcomDockTabId } from "./icom-dock"
 import type { IcomTabBadge } from "./icom-mobile-tabs"
 import { ICOM_VIEWS } from "./icom-views"
 import { useMessagesLayout } from "./use-messages-layout"
@@ -52,10 +53,13 @@ export function IcomDockTabBar({ activeTab, voicemailBadge, onSelect }: IcomDock
 	// Vues de Messages (destinations, ou page hébergée) : la dérivation unique de la messagerie.
 	const { views: destinations, hosted } = useMessagesLayout()
 	const callsAvailable = useCallsAvailable()
+	const options = { callsAvailable, destinations, hosted }
+	// Page hébergée, une seule vue servie : ni la barre ni sa rangée (comme la page Messages).
+	if (!icomDockTabBarShown(options)) return null
 
 	return (
 		<div className="icom-tabs" role="tablist" aria-label={t("messagerieDock.title")}>
-			{visibleIcomDockTabs({ callsAvailable, destinations, hosted }).map((item) => {
+			{visibleIcomDockTabs(options).map((item) => {
 				const Icon = TAB_ICONS[item.id]
 				const badge = item.id === "iappel" ? voicemailBadge : null
 				return (
