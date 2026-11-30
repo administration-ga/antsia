@@ -47,6 +47,8 @@ export const DIASPORA_SLICE_MANIFEST = {
     "serviceReviews",
     "serviceReviewReplies",
     "associationMemberships",
+    // AS-09 suite (NP-14) : la sourdine des annonces d'une association, par personne et par page.
+    "associationAnnouncementMutes",
     // Vague H : entraide et mentorat (DG-024).
     "aidQuestions",
     "aidAnswers",
