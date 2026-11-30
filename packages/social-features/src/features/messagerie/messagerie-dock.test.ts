@@ -593,3 +593,31 @@ describe("les PIÈCES du brouillon — même invariant que le texte", () => {
 		expect(relu.media).toEqual({})
 	})
 })
+
+describe("Messages dans la coque — la carte rétractée au départ (« workspace »)", () => {
+	it("l'état de départ reste déplié sans option, rétracté sur demande, et rien d'autre ne change", () => {
+		expect(initialDockState().open).toBe(true)
+		expect(initialDockState({ open: true }).open).toBe(true)
+		const replie = initialDockState({ open: false })
+		expect(replie).toEqual({ ...initialDockState(), open: false })
+		expect(replie.view).toEqual({ kind: "list" })
+		expect(replie.floating).toBe(false)
+	})
+
+	it("rien de mémorisé, ou rien de lisible : la relecture rend l'état de départ fourni", () => {
+		const replie = initialDockState({ open: false })
+		for (const raw of [null, undefined, "", "pas du json", "42", JSON.stringify({ v: SERIAL_VERSION - 1, open: true })]) {
+			expect(parseDock(raw, replie)).toBe(replie)
+		}
+		// Sans état fourni : la carte dépliée historique.
+		expect(parseDock(null).open).toBe(true)
+	})
+
+	it("un état mémorisé l'emporte toujours sur l'état de départ : un geste de la personne n'est jamais replié", () => {
+		const replie = initialDockState({ open: false })
+		const deplie = serializeDock(openConversation(initialDockState({ open: false }), chatKey("c1")))
+		expect(parseDock(deplie, replie)).toMatchObject({ open: true, view: { kind: "conversation", key: chatKey("c1") } })
+		const garde = serializeDock(setOpen(initialDockState(), false))
+		expect(parseDock(garde, initialDockState()).open).toBe(false)
+	})
+})

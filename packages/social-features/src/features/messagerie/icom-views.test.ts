@@ -42,3 +42,29 @@ describe("vues P05 et filtres réellement servis", () => {
 		expect(conversationFilterCount("toutes", totals)).toBeNull()
 	})
 })
+
+describe("Messages dans la coque — la page hébergée (`hosted`) ne sert ni Statuts ni Contacts", () => {
+	it("appels proposés : Discussions et Appels, dans cet ordre", () => {
+		expect(servedIcomViews(true, true).map((view) => view.id)).toEqual(["conversations", "appels"])
+	})
+	it("appels fermés : une seule vue servie, les Conversations", () => {
+		expect(servedIcomViews(false, true).map((view) => view.id)).toEqual(["conversations"])
+	})
+	it("`?brique=icontact` et `?brique=actus` retombent sur les Conversations ; `?brique=iappel` suit les appels", () => {
+		expect(icomViewFromBrique("icontact", true, true)).toBe("conversations")
+		expect(icomViewFromBrique("actus", true, true)).toBe("conversations")
+		expect(icomViewFromBrique("iappel", true, true)).toBe("appels")
+		expect(icomViewFromBrique("iappel", false, true)).toBe("conversations")
+		expect(icomViewFromBrique(null, true, true)).toBe("conversations")
+	})
+	it("une vue Contacts mémorisée (liste d'avant) n'est jamais servie sur la page hébergée", () => {
+		expect(servedIcomView("contacts", true, true)).toBe("conversations")
+		expect(servedIcomView("appels", true, true)).toBe("appels")
+		expect(servedIcomView("conversations", false, true)).toBe("conversations")
+	})
+	it("sans hébergement, rien ne change : les vues d'antsia.ga restent les mêmes, à la même référence", () => {
+		expect(servedIcomViews(true, false)).toBe(ICOM_VIEWS)
+		expect(icomViewFromBrique("icontact", true, false)).toBe("contacts")
+		expect(servedIcomView("contacts", true, false)).toBe("contacts")
+	})
+})
