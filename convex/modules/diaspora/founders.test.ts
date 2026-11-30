@@ -19,7 +19,7 @@ import { joinDeclaredDiasporaFixture, createTestOperatorProof, createTestSession
 type T = ReturnType<typeof testConvex>
 type Person = { readonly as: ReturnType<T["withIdentity"]>; readonly personId: Id<"persons"> }
 
-const FOUNDERS = internal.modules.diaspora.founders
+const FOUNDERS = api.modules.diaspora.founders
 const REASON = "Présidente d'une association relais du pilote France."
 
 async function seedAll(t: T) {
@@ -47,13 +47,21 @@ async function member(t: T, diasporaGa: Id<"networks">, handle: string, displayN
   return someone
 }
 
-/** Un opérateur de plateforme vivant (ligne `operators`), sans adhésion à DIASPORA.GA. */
+/** Un opérateur de plateforme vivant (ligne `operators`) avec sa preuve de session, sans adhésion à DIASPORA.GA. */
 async function operator(t: T, handle = "operatrice.pilote"): Promise<Person> {
   const someone = await person(t, handle, "Clarisse MBÉI")
   await t.run(async (ctx) => {
     await ctx.db.insert("operators", { personId: someone.personId, role: "platform_operator", grantedAt: Date.now() })
   })
+  await createTestOperatorProof(t, someone.as, someone.personId)
   return someone
+}
+
+/** Les décisions du journal du moteur sur une personne (action, acteur, détail). */
+async function auditOf(t: T, personId: Id<"persons">) {
+  return await t.run(async (ctx) => (await ctx.db.query("engineAudit").take(200))
+    .filter((row) => row.subjectTable === "persons" && row.subjectId === personId)
+    .map((row) => ({ action: row.action, actorPersonId: row.actorPersonId, details: row.details })))
 }
 
 async function membershipOf(t: T, networkId: Id<"networks">, personId: Id<"persons">): Promise<Doc<"networkMemberships">> {
@@ -77,12 +85,13 @@ async function refusal(promise: Promise<unknown>): Promise<{ code: string | null
   throw new Error("aucune erreur levée")
 }
 
-function admit(t: T, args: { networkId: Id<"networks">; personId: Id<"persons">; operatorPersonId: Id<"persons">; seniorityWaiver?: boolean; reason?: string }) {
-  return t.mutation(FOUNDERS.admitFoundingMember, { reason: REASON, seniorityWaiver: true, ...args })
+/** La décision prise par la console, au nom de la personne connectée (un opérateur, ou non). */
+function admit(by: Person, args: { networkId: Id<"networks">; personId: Id<"persons">; seniorityWaiver?: boolean; reason?: string }) {
+  return by.as.mutation(FOUNDERS.operatorAdmit, { reason: REASON, seniorityWaiver: true, ...args })
 }
 
-function withdraw(t: T, args: { networkId: Id<"networks">; personId: Id<"persons">; operatorPersonId: Id<"persons">; reason?: string }) {
-  return t.mutation(FOUNDERS.withdrawFoundingMember, { reason: "Compte signalé comme compromis par l'association.", ...args })
+function withdraw(by: Person, args: { networkId: Id<"networks">; personId: Id<"persons">; reason?: string }) {
+  return by.as.mutation(FOUNDERS.operatorWithdraw, { reason: "Compte signalé comme compromis par l'association.", ...args })
 }
 
 describe("EA-01 — admission fondatrice par décision tracée", () => {
@@ -95,12 +104,18 @@ describe("EA-01 — admission fondatrice par décision tracée", () => {
     expect((await membershipOf(t, diasporaGa, ada.personId)).status).toBe("en_attente")
     const rootBefore = await membershipOf(t, root, ada.personId)
 
-    const admitted = await admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: op.personId })
+    expect(await op.as.query(FOUNDERS.operatorCandidate, { networkId: diasporaGa, handle: " @ada.fondatrice " })).toMatchObject({ personId: ada.personId })
+    expect((await refusal(ada.as.query(FOUNDERS.operatorCandidate, { networkId: diasporaGa, handle: "ada.fondatrice" }))).code).toBe("operatorRequired")
+    expect((await refusal(op.as.query(FOUNDERS.operatorCandidate, { networkId: root, handle: "ada.fondatrice" }))).code).toBe("notFound")
+
+    const admitted = await admit(op, { networkId: diasporaGa, personId: ada.personId })
     expect(admitted.status).toBe("verifiee")
     expect(await membershipOf(t, diasporaGa, ada.personId)).toMatchObject({ status: "verifiee", verifiedBy: "operator" })
     const [row] = await admissionsOf(t, diasporaGa, ada.personId)
     expect(row).toMatchObject({ _id: admitted.admissionId, networkId: diasporaGa, personId: ada.personId, reason: REASON, seniorityWaiver: true, admittedByPersonId: op.personId })
     expect(row?.withdrawnAt).toBeUndefined()
+    // La décision entre au journal du moteur, sujet la personne, motif et dispense au détail.
+    expect(await auditOf(t, ada.personId)).toEqual([{ action: "diaspora.founder_admit", actorPersonId: op.personId, details: { reason: REASON, seniorityWaiver: true } }])
     // La décision est celle de DIASPORA.GA : l'adhésion ANTSIA garde son statut.
     expect((await membershipOf(t, root, ada.personId)).status).toBe(rootBefore.status)
 
@@ -121,7 +136,7 @@ describe("EA-01 — admission fondatrice par décision tracée", () => {
     const op = await operator(t)
     const ada = await member(t, diasporaGa, "ada.fondatrice", "Ada MOUSSAVOU")
     await member(t, diasporaGa, "bea.filleule", "Béa NZAMBA")
-    expect((await admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: op.personId, seniorityWaiver: false })).status).toBe("verifiee")
+    expect((await admit(op, { networkId: diasporaGa, personId: ada.personId, seniorityWaiver: false })).status).toBe("verifiee")
     expect(await ada.as.query(api.modules.diaspora.membership.sponsorDashboard, { networkId: diasporaGa })).toMatchObject({ eligible: false, refusal: "sponsor_too_recent" })
     expect((await refusal(ada.as.mutation(api.modules.diaspora.membership.sponsor, { networkId: diasporaGa, handle: "bea.filleule" }))).appRule).toBe("sponsor_too_recent")
   })
@@ -138,17 +153,21 @@ describe("EA-01 — admission fondatrice par décision tracée", () => {
     await joinDeclaredDiasporaFixture(declared.as, { networkId: diasporaGa, facet: { countryOfResidence: "FR" } })
     expect((await membershipOf(t, diasporaGa, declared.personId)).status).toBe("declaree")
 
-    for (const who of [light, declared]) await admit(t, { networkId: diasporaGa, personId: who.personId, operatorPersonId: op.personId })
-    expect((await withdraw(t, { networkId: diasporaGa, personId: light.personId, operatorPersonId: op.personId })).status).toBe("en_attente")
-    expect((await withdraw(t, { networkId: diasporaGa, personId: declared.personId, operatorPersonId: op.personId })).status).toBe("declaree")
+    for (const who of [light, declared]) await admit(op, { networkId: diasporaGa, personId: who.personId })
+    expect((await withdraw(op, { networkId: diasporaGa, personId: light.personId })).status).toBe("en_attente")
+    expect((await withdraw(op, { networkId: diasporaGa, personId: declared.personId })).status).toBe("declaree")
     expect(await declared.as.query(api.modules.diaspora.membership.myMembership, { networkId: diasporaGa })).toMatchObject({ status: "declaree", badges: ["community"] })
 
     const [row] = await admissionsOf(t, diasporaGa, light.personId)
     expect(row).toMatchObject({ reason: REASON, withdrawnBy: "operator", withdrawnByPersonId: op.personId, withdrawalReason: "Compte signalé comme compromis par l'association." })
     expect(row?.withdrawnAt).toEqual(expect.any(Number))
+    expect((await auditOf(t, light.personId)).map((entry) => [entry.action, entry.details])).toEqual([
+      ["diaspora.founder_admit", { reason: REASON, seniorityWaiver: true }],
+      ["diaspora.founder_withdraw", { reason: "Compte signalé comme compromis par l'association.", cause: "operator" }],
+    ])
     // Un second retrait n'a rien à retirer ; une nouvelle décision rouvre une ligne, la première reste.
-    expect(await refusal(withdraw(t, { networkId: diasporaGa, personId: light.personId, operatorPersonId: op.personId }))).toMatchObject({ code: "notFound", appRule: "founding_not_admitted" })
-    await admit(t, { networkId: diasporaGa, personId: light.personId, operatorPersonId: op.personId })
+    expect(await refusal(withdraw(op, { networkId: diasporaGa, personId: light.personId }))).toMatchObject({ code: "notFound", appRule: "founding_not_admitted" })
+    await admit(op, { networkId: diasporaGa, personId: light.personId })
     expect(await admissionsOf(t, diasporaGa, light.personId)).toHaveLength(2)
   })
 
@@ -164,17 +183,16 @@ describe("EA-01 — admission fondatrice par décision tracée", () => {
       if (row) await ctx.db.patch(row._id, { revokedAt: Date.now() })
     })
 
-    for (const operatorPersonId of [intruder.personId, revoked.personId]) {
-      expect((await refusal(admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId }))).code).toBe("operatorRequired")
+    for (const who of [intruder, revoked]) {
+      expect((await refusal(admit(who, { networkId: diasporaGa, personId: ada.personId }))).code).toBe("operatorRequired")
     }
-    await admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: op.personId })
-    expect((await refusal(withdraw(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: intruder.personId }))).code).toBe("operatorRequired")
+    await admit(op, { networkId: diasporaGa, personId: ada.personId })
+    expect((await refusal(withdraw(intruder, { networkId: diasporaGa, personId: ada.personId }))).code).toBe("operatorRequired")
     expect(await admissionsOf(t, diasporaGa, ada.personId)).toHaveLength(1)
-    expect((await refusal(admit(t, { networkId: root, personId: ada.personId, operatorPersonId: op.personId }))).code).toBe("notFound")
+    expect((await refusal(admit(op, { networkId: root, personId: ada.personId }))).code).toBe("notFound")
 
     // La console : réservée aux opérateurs vivants ; un autre réseau ne se lit pas.
     expect((await refusal(intruder.as.query(api.modules.diaspora.founders.listFoundingAdmissions, { networkId: diasporaGa }))).code).toBe("operatorRequired")
-    await createTestOperatorProof(t, op.as, op.personId)
     const cohort = await op.as.query(api.modules.diaspora.founders.listFoundingAdmissions, { networkId: diasporaGa })
     expect(cohort).toMatchObject({ cohortMax: FOUNDING_COHORT_MAX, withdrawn: [] })
     expect(cohort.active).toEqual([
@@ -192,11 +210,11 @@ describe("EA-01 — admission fondatrice par décision tracée", () => {
     const outsider = await person(t, "brice.dehors", "Brice MOUNDOUNGA")
 
     // Rien d'office : sans adhésion, ou suspendue (ici ou à la racine), la personne n'est pas admissible.
-    expect(await refusal(admit(t, { networkId: diasporaGa, personId: outsider.personId, operatorPersonId: op.personId }))).toMatchObject({ code: "notFound", appRule: "founding_target_not_member" })
+    expect(await refusal(admit(op, { networkId: diasporaGa, personId: outsider.personId }))).toMatchObject({ code: "notFound", appRule: "founding_target_not_member" })
     const rootRow = await membershipOf(t, root, suspended.personId)
     await t.run(async (ctx) => { await ctx.db.patch(rootRow._id, { status: "suspendue", statusBeforeSuspension: rootRow.status === "verifiee" ? "verifiee" : "declaree" }) })
-    expect((await refusal(admit(t, { networkId: diasporaGa, personId: suspended.personId, operatorPersonId: op.personId }))).appRule).toBe("founding_target_not_member")
-    expect(await refusal(admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: op.personId, reason: "court" }))).toMatchObject({ code: "invalidArgument" })
+    expect((await refusal(admit(op, { networkId: diasporaGa, personId: suspended.personId }))).appRule).toBe("founding_target_not_member")
+    expect(await refusal(admit(op, { networkId: diasporaGa, personId: ada.personId, reason: "court" }))).toMatchObject({ code: "invalidArgument" })
 
     // La cohorte pleine : les admissions en vigueur atteignent le plafond.
     const filler = await t.run(async (ctx) => {
@@ -206,13 +224,13 @@ describe("EA-01 — admission fondatrice par décision tracée", () => {
       }
       return ids
     })
-    expect(await refusal(admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: op.personId }))).toEqual({ code: "conflict", appRule: "founding_cohort_full", limit: FOUNDING_COHORT_MAX })
+    expect(await refusal(admit(op, { networkId: diasporaGa, personId: ada.personId }))).toEqual({ code: "conflict", appRule: "founding_cohort_full", limit: FOUNDING_COHORT_MAX })
     expect(await admissionsOf(t, diasporaGa, ada.personId)).toEqual([])
     // Une place libérée par un retrait se reprend ; une admission en vigueur ne se double pas.
     await t.run(async (ctx) => { await ctx.db.patch(filler[0]!, { withdrawnAt: Date.now(), withdrawnBy: "operator", withdrawnByPersonId: op.personId, withdrawalReason: REASON }) })
-    expect((await admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: op.personId })).status).toBe("verifiee")
+    expect((await admit(op, { networkId: diasporaGa, personId: ada.personId })).status).toBe("verifiee")
     await t.run(async (ctx) => { await ctx.db.patch(filler[1]!, { withdrawnAt: Date.now(), withdrawnBy: "operator", withdrawnByPersonId: op.personId, withdrawalReason: REASON }) })
-    expect(await refusal(admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: op.personId }))).toMatchObject({ code: "conflict", appRule: "founding_already_admitted" })
+    expect(await refusal(admit(op, { networkId: diasporaGa, personId: ada.personId }))).toMatchObject({ code: "conflict", appRule: "founding_already_admitted" })
   })
 
   it("le départ éteint l'admission ; au retour, il faut une nouvelle décision", async () => {
@@ -220,7 +238,7 @@ describe("EA-01 — admission fondatrice par décision tracée", () => {
     const { diasporaGa } = await seedAll(t)
     const op = await operator(t)
     const ada = await member(t, diasporaGa, "ada.fondatrice", "Ada MOUSSAVOU")
-    await admit(t, { networkId: diasporaGa, personId: ada.personId, operatorPersonId: op.personId })
+    await admit(op, { networkId: diasporaGa, personId: ada.personId })
     await ada.as.mutation(api.modules.diaspora.membership.leaveDiasporaGa, { networkId: diasporaGa })
     const [row] = await admissionsOf(t, diasporaGa, ada.personId)
     expect(row).toMatchObject({ withdrawnBy: "departure" })
