@@ -9,6 +9,11 @@
  * Sans cette capacité (DIASPORA.GA), la messagerie garde ses briques d'origine
  * (`icom-mobile-tabs.ts`, `icom-dock.ts`) — rien ici n'est lu.
  *
+ * Messages dans la coque (30/11/2026) : une application qui déclare la présentation `"workspace"`
+ * (`hosted`, DIASPORA.GA) sert la même page en vues, HÉBERGÉE par sa coque : ni Statuts ni
+ * Contacts — Discussions et, quand elle propose des appels, Appels. `?brique=icontact` y retombe
+ * sur Conversations, comme `actus`.
+ *
  * ⚠️ Les vues s'adressent par le MÊME paramètre que les briques (`?brique=`) :
  * les liens déjà émis (journal d'appels d'une notification, anciens favoris)
  * restent valides. `actus` n'a pas de vue : il retombe sur Conversations.
@@ -44,23 +49,31 @@ export const ICOM_VIEWS: readonly IcomView[] = Object.freeze([
 /**
  * CH-817 : les vues SERVIES — sans Appels quand l'application ne propose pas
  * d'appel (`useCallsAvailable()`), comme la carte et la barre du téléphone.
+ * Messages dans la coque : sans Contacts quand la page est hébergée (`hosted`).
  */
-export function servedIcomViews(callsAvailable: boolean): readonly IcomView[] {
-	return callsAvailable ? ICOM_VIEWS : ICOM_VIEWS.filter((view) => view.id !== "appels")
+export function servedIcomViews(callsAvailable: boolean, hosted = false): readonly IcomView[] {
+	if (callsAvailable && !hosted) return ICOM_VIEWS
+	return ICOM_VIEWS.filter((view) => (callsAvailable || view.id !== "appels") && (!hosted || view.id !== "contacts"))
 }
 
-/** CH-817 : la vue réellement servie — Appels demandée sans appels retombe sur Conversations. */
-export function servedIcomView(view: IcomViewId, callsAvailable: boolean): IcomViewId {
-	return view === "appels" && !callsAvailable ? "conversations" : view
+/**
+ * CH-817 : la vue réellement servie — Appels demandée sans appels retombe sur Conversations.
+ * Messages dans la coque : Contacts demandée sur une page hébergée aussi.
+ */
+export function servedIcomView(view: IcomViewId, callsAvailable: boolean, hosted = false): IcomViewId {
+	if (view === "appels" && !callsAvailable) return "conversations"
+	if (view === "contacts" && hosted) return "conversations"
+	return view
 }
 
 /**
  * La vue qu'adresse un `?brique=` — Conversations par défaut, et pour `actus`.
  * CH-817 : `callsAvailable = false`, `?brique=iappel` retombe sur Conversations.
+ * Messages dans la coque : page hébergée, `?brique=icontact` retombe sur Conversations.
  */
-export function icomViewFromBrique(raw: string | null | undefined, callsAvailable = true): IcomViewId {
-	if (raw === "iappel") return servedIcomView("appels", callsAvailable)
-	if (raw === "icontact") return "contacts"
+export function icomViewFromBrique(raw: string | null | undefined, callsAvailable = true, hosted = false): IcomViewId {
+	if (raw === "iappel") return servedIcomView("appels", callsAvailable, hosted)
+	if (raw === "icontact") return servedIcomView("contacts", callsAvailable, hosted)
 	return "conversations"
 }
 
