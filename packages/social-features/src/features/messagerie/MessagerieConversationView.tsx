@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/MessagerieConversationView.tsx @ ad2e7fdc2 — adaptations : iDocument retiré (dialogues « Joindre depuis » et « Enregistrer dans », `idocument.importSettings`, coffre `vaultOrgId`, `canSaveToVault`, pièces du coffre) ; espace de poste retiré (`useOptionalOrg`, `scopeCommunication`, fonction au-dessus du titre `postEyebrow`, `poste.positionTitle`, `orgName`, phrase « échanges de poste… », renvoi au secrétariat) ; fonctions du moteur, réseau courant passé à chacune (`useNetwork().networkId`) : 1:1 sur `messaging.{messages,typing,pins,reactions}.*`, groupe sur `groups.{threads,messages,typing}.*`, brouillon sur `messaging.inbox.startThreadWithHandle`, destinataire sur `people.profile.getPublicProfile`, appel 1:1 par la source (`useStartCall` : la personne ET son identifiant public, refus à code normalisé, sans renvoi de secrétariat), appel de groupe sur `calls.groupCalls.startFromThread` (personnes choisies par `personIds`), transfert par les références typées `messaging.forward.*` ; plafond d'appel CONSTANT (`GROUP_CALL_MAX_PARTICIPANTS`, aucun compte exempté : `threadCallCapacity` retirée) ; membres du groupe lus à la demande (`groups.threads.paginateGroupMembers`, la fiche ne les porte plus) ; « écrit… » interrogé avec un instant arrondi rafraîchi par pas (`listTyping`/`listGroupTyping` prennent `now`) ; DTO du moteur (personnes nommées par `counterpartLabel`, pièces retenues par la garde des fichiers, `isMine`) et MON identifiant lu au réseau (`useNetwork().personId`) ; droit d'épingle de groupe par la règle du domaine (`isGroupThreadManager`) ; libellés traduits (espace de noms `messagerie`, clés `messagerieConversationView.*`), refus par code (`messageErreurLisible(err, t)`), dates par la langue courante ; PA6 : écritures 1:1/groupe, dépôts, épingles et transferts délégués à `source.useMessageWrites()` (arguments sans réseau ; la source injecte le réseau courant), appels et lectures conservés ; correctif (16/10, constat de DIASPORA.GA) : un brouillon vers une personne avec qui un fil existe déjà ouvre CE fil et son historique (`useOpenExistingThreadForDraft`, `messaging.inbox.findThreadWithHandle`) au lieu d'une conversation vide. ; P18b (A04) : arrivées annoncées par une région polie persistante (`conversation-arrivals.ts`, ni ouverture, ni historique, ni mes messages ; texte seulement quand le fil suit le bas, sinon le décompte de la pastille) et fil exposé en région nommée par le titre de la conversation ; IC-03 : « Signaler ou bloquer » la personne d'un fil à deux, dans l'en-tête (`PersonProtectionMenu` : cible `person` de la brique MC-01, blocage PF-01 confirmé, signaler d'abord ; bloquer referme le fil, la vue revient en arrière). ; Messages dans la coque (30/11/2026) : la file d'envoi se montre sous les vues de Messages (`useMessagesLayout().views` : destinations, ou page hébergée par l'application).
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/MessagerieConversationView.tsx @ ad2e7fdc2 — adaptations : iDocument retiré (dialogues « Joindre depuis » et « Enregistrer dans », `idocument.importSettings`, coffre `vaultOrgId`, `canSaveToVault`, pièces du coffre) ; espace de poste retiré (`useOptionalOrg`, `scopeCommunication`, fonction au-dessus du titre `postEyebrow`, `poste.positionTitle`, `orgName`, phrase « échanges de poste… », renvoi au secrétariat) ; fonctions du moteur, réseau courant passé à chacune (`useNetwork().networkId`) : 1:1 sur `messaging.{messages,typing,pins,reactions}.*`, groupe sur `groups.{threads,messages,typing}.*`, brouillon sur `messaging.inbox.startThreadWithHandle`, destinataire sur `people.profile.getPublicProfile`, appel 1:1 par la source (`useStartCall` : la personne ET son identifiant public, refus à code normalisé, sans renvoi de secrétariat), appel de groupe sur `calls.groupCalls.startFromThread` (personnes choisies par `personIds`), transfert par les références typées `messaging.forward.*` ; plafond d'appel CONSTANT (`GROUP_CALL_MAX_PARTICIPANTS`, aucun compte exempté : `threadCallCapacity` retirée) ; membres du groupe lus à la demande (`groups.threads.paginateGroupMembers`, la fiche ne les porte plus) ; « écrit… » interrogé avec un instant arrondi rafraîchi par pas (`listTyping`/`listGroupTyping` prennent `now`) ; DTO du moteur (personnes nommées par `counterpartLabel`, pièces retenues par la garde des fichiers, `isMine`) et MON identifiant lu au réseau (`useNetwork().personId`) ; droit d'épingle de groupe par la règle du domaine (`isGroupThreadManager`) ; libellés traduits (espace de noms `messagerie`, clés `messagerieConversationView.*`), refus par code (`messageErreurLisible(err, t)`), dates par la langue courante ; PA6 : écritures 1:1/groupe, dépôts, épingles et transferts délégués à `source.useMessageWrites()` (arguments sans réseau ; la source injecte le réseau courant), appels et lectures conservés ; correctif (16/10, constat de DIASPORA.GA) : un brouillon vers une personne avec qui un fil existe déjà ouvre CE fil et son historique (`useOpenExistingThreadForDraft`, `messaging.inbox.findThreadWithHandle`) au lieu d'une conversation vide. ; P18b (A04) : arrivées annoncées par une région polie persistante (`conversation-arrivals.ts`, ni ouverture, ni historique, ni mes messages ; texte seulement quand le fil suit le bas, sinon le décompte de la pastille) et fil exposé en région nommée par le titre de la conversation ; IC-03 : « Signaler ou bloquer » la personne d'un fil à deux, dans l'en-tête (`PersonProtectionMenu` : cible `person` de la brique MC-01, blocage PF-01 confirmé, signaler d'abord ; bloquer referme le fil, la vue revient en arrière). ; Messages dans la coque (30/11/2026) : la file d'envoi se montre sous les vues de Messages (`useMessagesLayout().views` : destinations, ou page hébergée par l'application). ; IM-09 : l'en-tête d'un fil à deux porte les badges CALCULÉS du correspondant (fil, sinon profil publié du destinataire d'un brouillon) et l'emplacement que l'application déclare (`useNetwork().ConversationCounterpartRenderer`, par l'identifiant public).
 "use client"
 
 import { useViewerTimeZone } from "@antsia/api/viewer-preferences"
@@ -262,7 +262,7 @@ function ConversationContent({
 	 * le serveur marque mes messages, mais savoir qui je suis sans attendre le
 	 * premier d'entre eux évite qu'un fil s'affiche une seconde tout à gauche.
 	 */
-	const { networkId, personId: moi } = useNetwork()
+	const { networkId, personId: moi, ConversationCounterpartRenderer } = useNetwork()
 	// La file d'envoi se montre là où Messages se lit en vues (destinations, ou page hébergée).
 	const { views } = useMessagesLayout()
 	const sendOwner = JSON.stringify([networkId, moi, source.espace])
@@ -1378,6 +1378,18 @@ function ConversationContent({
 				: t("messagerieConversationView.conversationFallbackTitle")))
 	const handleAffiche = thread?.counterpart.handle ?? handle ?? null
 	/**
+	 * IM-09 : la confiance du correspondant d'un fil à deux — ses badges, calculés
+	 * par le serveur à la lecture (fil existant, sinon profil publié du
+	 * destinataire d'un brouillon) — et l'emplacement que l'application remplit
+	 * (le pays chez DIASPORA.GA), désigné par l'identifiant PUBLIC : sans profil
+	 * publié, rien. Un groupe n'a ni l'un ni l'autre.
+	 */
+	const badgesDuCorrespondant = estGroupe ? null : (thread?.counterpart.badges ?? destinataire.data?.badges ?? null)
+	const emplacementDuCorrespondant =
+		!estGroupe && handleAffiche !== null && ConversationCounterpartRenderer !== undefined ? (
+			<ConversationCounterpartRenderer networkId={networkId} handle={handleAffiche} />
+		) : undefined
+	/**
 	 * IC-03 : la personne d'un fil à deux EXISTANT se signale (profil publié
 	 * seulement) et se bloque depuis l'en-tête. Ni un brouillon (rien n'est
 	 * parti), ni un groupe (chaque membre se règle depuis la fiche du groupe).
@@ -1617,6 +1629,8 @@ function ConversationContent({
 					)
 				}
 				counterpartHandle={handleAffiche}
+				badges={badgesDuCorrespondant}
+				counterpartSlot={emplacementDuCorrespondant}
 				groupCallLive={groupe.data?.activeCall != null}
 				onBack={nav.back}
 				/* Le bloc titre : le profil en 1:1, les INFORMATIONS en groupe.

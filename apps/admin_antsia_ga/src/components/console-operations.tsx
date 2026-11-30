@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { AppealsPanel } from "./console-appeals"
 import { AuditPanel } from "./console-audit"
 import { ExportPanel } from "./console-export"
+import { ConsoleFounders } from "./console-founders"
 import { FederationPanel } from "./console-federation"
 import { FilesPanel } from "./console-files"
 import { HealthPanel } from "./console-health"
@@ -19,19 +20,19 @@ import { TeamsPanel } from "./console-teams"
 export type OperationsSection = "teams" | "appeals" | "measures" | "federation" | "pages" | "incidents" | "audit" | "health" | "files" | "export"
 /** Les sections qui couvrent toute la plateforme : elles s'ouvrent sans réseau choisi (SU01h : le réseau choisi sert de cible à l'art. 44). */
 const PLATFORM_SECTIONS: readonly OperationsSection[] = ["measures", "incidents", "audit", "files"]
-export type OperationsPanelProps = { section: OperationsSection; networkId?: Id<"networks">; canAdmin: boolean; onDirtyChange?: (dirty: boolean) => void; onPendingChange?: (pending: boolean) => void }
+export type OperationsPanelProps = { section: OperationsSection; showFounders?: boolean; networkId?: Id<"networks">; canAdmin: boolean; onDirtyChange?: (dirty: boolean) => void; onPendingChange?: (pending: boolean) => void }
 
 /** La clé détruit curseurs et brouillons au changement de périmètre, avant toute nouvelle lecture. */
-export function OperationsPanel({ section, networkId, canAdmin, onDirtyChange, onPendingChange }: OperationsPanelProps) {
+export function OperationsPanel({ section, networkId, showFounders, canAdmin, onDirtyChange, onPendingChange }: OperationsPanelProps) {
   const { t } = useTranslation("operations")
   if (!PLATFORM_SECTIONS.includes(section) && networkId === undefined) return <p role="status" className="rounded-xl border border-border bg-card p-5 text-muted-foreground">{t("common.selectNetwork")}</p>
-  return <OperationDraftProvider key={`${section}:${networkId ?? "global"}`} onDirtyChange={onDirtyChange} onPendingChange={onPendingChange}><OperationSection section={section} networkId={networkId} canAdmin={canAdmin} /></OperationDraftProvider>
+  return <OperationDraftProvider key={`${section}:${networkId ?? "global"}`} onDirtyChange={onDirtyChange} onPendingChange={onPendingChange}><OperationSection showFounders={showFounders} section={section} networkId={networkId} canAdmin={canAdmin} /></OperationDraftProvider>
 }
 
-function OperationSection({ section, networkId, canAdmin }: OperationsPanelProps) {
+function OperationSection({ section, networkId, showFounders, canAdmin }: OperationsPanelProps) {
   switch (section) {
     // EX-08 : les responsables du réseau précèdent ses équipes de modération, dans la même section.
-    case "teams": return networkId ? <div className="flex min-w-0 flex-col gap-5"><NetworkRolesPanel networkId={networkId} canAdmin={canAdmin} /><TeamsPanel networkId={networkId} /></div> : null
+    case "teams": return networkId ? <div className="flex min-w-0 flex-col gap-5">{showFounders && <ConsoleFounders networkId={networkId} />}<NetworkRolesPanel networkId={networkId} canAdmin={canAdmin} /><TeamsPanel networkId={networkId} /></div> : null
     case "appeals": return networkId ? <AppealsPanel networkId={networkId} /> : null
     // SU01h : mesures sur ordre du juge, pour toute la plateforme.
     case "measures": return <MeasuresPanel networkId={networkId} />

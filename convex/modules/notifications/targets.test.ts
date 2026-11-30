@@ -134,9 +134,22 @@ describe("avis de mise en relation DIASPORA.GA : le déplacement d'un rendez-vou
       // Catégorie de préférences des avis de la tranche : « social », comme les autres genres de la mise en relation.
       expect(notificationRowCategory(kind), kind).toBe("social")
     }
-    // Seize genres : onze de la demande et du rendez-vous (absence contestée et déplacement compris), quatre de l'adhésion associative, la réponse à un avis.
-    expect(DIASPORA_SERVICE_NOTIFICATION_KINDS).toHaveLength(16)
+    // Dix-neuf genres : onze de la demande et du rendez-vous (absence contestée et déplacement compris), quatre de l'adhésion
+    // associative, la réponse à un avis, trois de la prise de contact avec une page (IM-06 suite).
+    expect(DIASPORA_SERVICE_NOTIFICATION_KINDS).toHaveLength(19)
     expect(new Set(DIASPORA_SERVICE_NOTIFICATION_KINDS).size).toBe(DIASPORA_SERVICE_NOTIFICATION_KINDS.length)
+  })
+})
+
+describe("avis de mise en relation DIASPORA.GA : la prise de contact avec une page (IM-06 suite)", () => {
+  it("trois genres de la mise en relation, catégorie « social », hors du domaine commun, de la vie communautaire et du commerce", () => {
+    for (const kind of ["page_contact_received", "page_contact_accepted", "page_contact_declined"] as const) {
+      expect(isDiasporaServiceNotificationKind(kind), kind).toBe(true)
+      expect(isDiasporaCommunityNotificationKind(kind), kind).toBe(false)
+      expect(isCommerceNotificationKind(kind), kind).toBe(false)
+      expect((NOTIFICATION_KINDS as readonly string[]).includes(kind), kind).toBe(false)
+      expect(notificationRowCategory(kind), kind).toBe("social")
+    }
   })
 })
 
@@ -150,6 +163,10 @@ describe("diasporaNoticeTarget — sujet générique d'un avis de mise en relati
       .toEqual({ kind: "diasporaServiceNotice", audience: "member", subjectKind: "associationMembership", subjectId: membership, requestId: null, pageHandle: "collectif-demo" })
     expect(diasporaNoticeTarget({ subjectServiceRequestId: request, subjectAssociationMembershipId: undefined, subjectServiceReviewId: undefined }, null)).toBeNull()
     expect(diasporaNoticeTarget({ subjectServiceRequestId: undefined, subjectAssociationMembershipId: undefined, subjectServiceReviewId: undefined }, { audience: "member", requestId: null, pageHandle: null })).toBeNull()
+    // IM-06 suite : la prise de contact, nature `pageContact` — l'équipe et le demandeur l'ouvrent par l'adresse de la page.
+    const contact = "jh7ccccccccccccccccccccccccccccc" as Id<"pageContacts">
+    expect(diasporaNoticeTarget({ subjectPageContactId: contact }, { audience: "provider", requestId: null, pageHandle: "consulat-demo" }))
+      .toEqual({ kind: "diasporaServiceNotice", audience: "provider", subjectKind: "pageContact", subjectId: contact, requestId: null, pageHandle: "consulat-demo" })
   })
 })
 

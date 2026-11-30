@@ -11,14 +11,9 @@
  * opérateur de plateforme VIVANT exigé (`operators`, non révoqué) ; motif borné
  * (`assertDecisionReason`) ; lectures bornées par index, aucun `.collect()`.
  *
- * Les DÉCISIONS (admettre, retirer) sont des mutations INTERNES, lancées par
- * l'exploitant du déploiement au nom d'un opérateur vivant qu'elles relisent : le
- * journal des décisions du moteur n'a pas encore d'action pour elles, et toute
- * mutation de console doit y écrire (cliquet `operator-audit`). Issue [S1] :
- * actions d'audit, classement de données de `foundingAdmissions`, écran de la
- * console ; la console appellera alors `admitFounder` / `withdrawFounder`. En
- * attendant, la ligne de décision elle-même porte qui, quand et pourquoi — elle
- * n'est jamais réécrite que pour son retrait.
+ * Les anciennes mutations internes d'exploitation et la console d'administration
+ * journalisent la décision dans sa transaction. Les constructeurs gardent chacun
+ * leur autorité et leurs arguments, y compris pour les intégrations existantes.
  *
  * ADR-0042, lot A3 (CH-815) — l'ADMINISTRATION DU RÉSEAU décide aussi, depuis son
  * application d'administration (`networkAdminQuery` / `networkAdminMutation` : adhésion,
@@ -48,11 +43,11 @@ import type { Doc, Id } from "../../_generated/dataModel"
 import { internalMutation, type MutationCtx, type QueryCtx } from "../../_generated/server"
 import { getMembership } from "../../lib/access"
 import { checked, fail, failAppRule, notFound } from "../../lib/errors"
-import { networkAdminMutation, networkAdminQuery, operatorQuery } from "../../lib/functions"
+import { networkAdminMutation, networkAdminQuery, operatorMutation, operatorQuery } from "../../lib/functions"
 import { enforceRateLimit } from "../../lib/rateLimit"
 import { literals, membershipStatusValidator } from "../../lib/validators"
 import { findPublishedPersonByHandle } from "../people/miniProfile"
-import { appendAudit } from "../platform/audit"
+import { appendAudit, operatorCapacity } from "../platform/audit"
 import { activeFoundingAdmissionOf, assertDiasporaNetwork, effectiveStatusIn, isDiasporaNetwork, rederiveMembership } from "./facts"
 import { personLabelValidator } from "./validators"
 
@@ -161,13 +156,21 @@ export const admitFoundingMember = internalMutation({
     await enforceRateLimit(ctx, "operator.membership", operator.personId)
     const network = await ctx.db.get(args.networkId)
     if (!isDiasporaNetwork(network)) return notFound()
-    return await admitFounder(ctx, network, {
+    const now = Date.now()
+    const reason = checked(() => assertDecisionReason(args.reason, FOUNDING_REASON_MIN))
+    const decision = await admitFounder(ctx, network, {
       personId: args.personId,
-      reason: args.reason,
+      reason,
       seniorityWaiver: args.seniorityWaiver,
       admittedByPersonId: operator.personId,
-      now: Date.now(),
+      now,
     })
+    await appendAudit(ctx, {
+      action: "diaspora.founder_admit", capacity: operatorCapacity(operator), actorPersonId: operator.personId,
+      networkId: network._id, subject: { table: "persons", id: args.personId },
+      details: { reason, seniorityWaiver: args.seniorityWaiver }, at: now,
+    })
+    return decision
   },
 })
 
@@ -185,12 +188,81 @@ export const withdrawFoundingMember = internalMutation({
     await enforceRateLimit(ctx, "operator.membership", operator.personId)
     const network = await ctx.db.get(args.networkId)
     if (!isDiasporaNetwork(network)) return notFound()
-    return await withdrawFounder(ctx, network, {
+    const now = Date.now()
+    const reason = checked(() => assertDecisionReason(args.reason, FOUNDING_REASON_MIN))
+    const decision = await withdrawFounder(ctx, network, {
       personId: args.personId,
-      reason: args.reason,
+      reason,
       withdrawnByPersonId: operator.personId,
-      now: Date.now(),
+      now,
     })
+    await appendAudit(ctx, {
+      action: "diaspora.founder_withdraw", capacity: operatorCapacity(operator), actorPersonId: operator.personId,
+      networkId: network._id, subject: { table: "persons", id: args.personId },
+      details: { reason, cause: "operator" }, at: now,
+    })
+    return decision
+  },
+})
+
+/**
+ * Console (EA-01) : admettre une personne de DIASPORA.GA dans la cohorte fondatrice,
+ * motif obligatoire, avec ou sans dispense d'ancienneté pour parrainer. Opérateur de
+ * plateforme vivant ; la décision entre au journal du moteur dans la même transaction.
+ */
+export const operatorAdmit = operatorMutation({
+  args: {
+    networkId: v.id("networks"),
+    personId: v.id("persons"),
+    reason: v.string(),
+    seniorityWaiver: v.boolean(),
+  },
+  returns: v.object({ admissionId: v.id("foundingAdmissions"), status: membershipStatusValidator }),
+  handler: async (ctx, args) => {
+    await enforceRateLimit(ctx, "operator.membership", ctx.person._id)
+    const network = await ctx.db.get(args.networkId)
+    if (!isDiasporaNetwork(network)) return notFound()
+    const reason = checked(() => assertDecisionReason(args.reason, FOUNDING_REASON_MIN))
+    const now = Date.now()
+    const result = await admitFounder(ctx, network, { personId: args.personId, reason, seniorityWaiver: args.seniorityWaiver, admittedByPersonId: ctx.person._id, now })
+    await appendAudit(ctx, {
+      action: "diaspora.founder_admit",
+      capacity: operatorCapacity(ctx.operator),
+      actorPersonId: ctx.person._id,
+      networkId: network._id,
+      subject: { table: "persons", id: args.personId },
+      details: { reason, seniorityWaiver: args.seniorityWaiver },
+      at: now,
+    })
+    return result
+  },
+})
+
+/** Console (EA-01) : retirer l'admission fondatrice en vigueur, motif obligatoire ; la décision entre au journal du moteur. */
+export const operatorWithdraw = operatorMutation({
+  args: {
+    networkId: v.id("networks"),
+    personId: v.id("persons"),
+    reason: v.string(),
+  },
+  returns: v.object({ status: v.union(membershipStatusValidator, v.null()) }),
+  handler: async (ctx, args) => {
+    await enforceRateLimit(ctx, "operator.membership", ctx.person._id)
+    const network = await ctx.db.get(args.networkId)
+    if (!isDiasporaNetwork(network)) return notFound()
+    const reason = checked(() => assertDecisionReason(args.reason, FOUNDING_REASON_MIN))
+    const now = Date.now()
+    const result = await withdrawFounder(ctx, network, { personId: args.personId, reason, withdrawnByPersonId: ctx.person._id, now })
+    await appendAudit(ctx, {
+      action: "diaspora.founder_withdraw",
+      capacity: operatorCapacity(ctx.operator),
+      actorPersonId: ctx.person._id,
+      networkId: network._id,
+      subject: { table: "persons", id: args.personId },
+      details: { reason, cause: "operator" },
+      at: now,
+    })
+    return result
   },
 })
 
@@ -322,21 +394,32 @@ export const cohort = networkAdminQuery({
   },
 })
 
-/**
- * Administration du réseau : le membre actif désigné par son identifiant public, pour l'admettre
- * (patron de `moderationDesk.teamCandidate`) ; `null` sinon (inconnu, profil retiré, non-membre).
- */
+const candidateResult = v.union(v.object({ personId: v.id("persons"), handle: v.string(), displayName: v.string() }), v.null())
+
+async function findCandidate(ctx: QueryCtx, networkId: Id<"networks">, handle: string) {
+  const raw = handle.trim().replace(/^@/, "")
+  if (raw.length === 0 || raw.length > HANDLE_INPUT_MAX) return null
+  const person = await findPublishedPersonByHandle(ctx, networkId, raw)
+  if (!person) return null
+  const published = person.handle ?? raw
+  return { personId: person._id, handle: published, displayName: person.displayName ?? published }
+}
+
+export const operatorCandidate = operatorQuery({
+  args: { networkId: v.id("networks"), handle: v.string() },
+  returns: candidateResult,
+  handler: async (ctx, { networkId, handle }) => {
+    if (!isDiasporaNetwork(await ctx.db.get(networkId))) return notFound()
+    return await findCandidate(ctx, networkId, handle)
+  },
+})
+
 export const candidate = networkAdminQuery({
   args: { handle: v.string() },
-  returns: v.union(v.object({ personId: v.id("persons"), handle: v.string(), displayName: v.string() }), v.null()),
+  returns: candidateResult,
   handler: async (ctx, { handle }) => {
     assertDiasporaNetwork(ctx.network)
-    const raw = handle.trim().replace(/^@/, "")
-    if (raw.length === 0 || raw.length > HANDLE_INPUT_MAX) return null
-    const person = await findPublishedPersonByHandle(ctx, ctx.networkId, raw)
-    if (!person) return null
-    const published = person.handle ?? raw
-    return { personId: person._id, handle: published, displayName: person.displayName ?? published }
+    return await findCandidate(ctx, ctx.networkId, handle)
   },
 })
 

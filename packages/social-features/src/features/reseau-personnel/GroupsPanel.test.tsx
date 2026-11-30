@@ -17,7 +17,7 @@
  * le volet n'a plus d'état de vue à lui. Et l'invitation passe par le
  * sélecteur de relations, plus par un champ « @identifiant ».
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { ConvexError } from "convex/values"
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -229,8 +229,8 @@ function group(groupId: string, name: string) {
 let onOpenGroup: (groupId: string) => void
 let onBack: () => void
 
-function monter(over: { groupId?: string | null } = {}) {
-  renderWithEngine(<GroupsPanel groupId={over.groupId ?? null} now={1_000} onOpenGroup={onOpenGroup} onBack={onBack} />)
+function monter(over: { groupId?: string | null; createGroup?: boolean; country?: string } = {}) {
+  renderWithEngine(<GroupsPanel country={over.country} createGroup={over.createGroup ?? false} groupId={over.groupId ?? null} now={1_000} onOpenGroup={onOpenGroup} onBack={onBack} />)
 }
 
 beforeEach(() => {
@@ -354,12 +354,30 @@ describe("GroupsPanel — « Créer un groupe » suit la règle du réseau (DS-0
     expect(screen.getByRole("form", { name: "Créer un groupe" })).toBeTruthy()
   })
 
+  it("transmet le pays consulté à la découverte et à la création", async () => {
+    mutation("create").mockResolvedValue({ groupId: "g-canada" })
+    monter({ country: "CA" })
+    expect(mocks.queryCalls).toContainEqual(["discover", { networkId: TEST_NETWORK_ID, country: "CA" }])
+    fireEvent.click(screen.getByRole("button", { name: "Créer un groupe" }))
+    const form = screen.getByRole("form")
+    fireEvent.change(within(form).getAllByRole("textbox")[0]!, { target: { value: "Gabonais du Canada" } })
+    fireEvent.submit(form)
+    await waitFor(() => expect(mocks.mutations.create).toHaveBeenCalledWith(expect.objectContaining({ country: "CA", name: "Gabonais du Canada" })))
+  })
+
   it("sous le statut requis (vérifiée sur DIASPORA.GA) : l'entrée est fermée et dit sa raison", () => {
     mocks.queries.creationPolicy = ok({ canCreate: false, minStatus: "verifiee" })
     monter()
     const button = screen.getByRole("button", { name: "Créer un groupe" }) as HTMLButtonElement
     expect(button.disabled).toBe(true)
     expect(screen.getByText("Créer un groupe est réservé aux membres vérifiés de ce réseau.")).toBeTruthy()
+  })
+
+  it("le raccourci ouvre le formulaire à la première visite et Annuler revient à l’annuaire", async () => {
+    monter({ createGroup: true })
+    expect(screen.getByRole("form")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }))
+    expect(onBack).toHaveBeenCalledTimes(1)
   })
 
   it("règle en chargement : aucune entrée qui promet", () => {

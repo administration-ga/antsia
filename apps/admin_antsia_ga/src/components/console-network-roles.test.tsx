@@ -38,9 +38,9 @@ function holders(byRole: { network_admin?: Holder[]; network_moderator?: Holder[
   return (args: { role: "network_admin" | "network_moderator" }) => ({ page: byRole[args.role] ?? [], isDone: true, continueCursor: "end", managedBy })
 }
 
-async function render(canAdmin: boolean) {
+async function render(canAdmin: boolean, showFounders = false) {
   const i18n = createAppI18n({ locale: "fr", appResources: { fr: { ...appResources.fr, operations: frOperations }, en: { ...appResources.en, operations: enOperations } }, defaultNS: "admin" })
-  await act(async () => root.render(<I18nextProvider i18n={i18n}><OperationsPanel section="teams" networkId={networkId} canAdmin={canAdmin} /></I18nextProvider>))
+  await act(async () => root.render(<I18nextProvider i18n={i18n}><OperationsPanel showFounders={showFounders} section="teams" networkId={networkId} canAdmin={canAdmin} /></I18nextProvider>))
 }
 function buttons(label: string) {
   return Array.from(container.querySelectorAll("button")).filter((element) => element.textContent?.includes(label))
@@ -98,6 +98,27 @@ describe("EX-08 — responsables du réseau dans la console", () => {
     expect(container.textContent).toContain("Membre non visible")
     expect(container.textContent).toContain("Sans effet : adhésion suspendue, quittée ou en attente")
     expect(container.textContent).not.toContain("gouverné par sa propre application")
+  })
+
+  it("permet à un opérateur de retrouver un membre et de motiver son admission dans la cohorte Diaspora", async () => {
+    state.data[ROLES] = holders({}, "diaspora")
+    state.data["modules/diaspora/founders:listFoundingAdmissions"] = { active: [], withdrawn: [], cohortMax: 10 }
+    state.data["modules/diaspora/founders:operatorCandidate"] = { personId: "person-ada", handle: "ada", displayName: "Ada MBA" }
+    state.mutation.mockResolvedValue({ status: "verifiee" })
+    await render(false, true)
+    await changeField('input[maxlength="80"]', "@ada")
+    await submitForm('input[maxlength="80"]')
+    expect(state.queries).toHaveBeenCalledWith("modules/diaspora/founders:operatorCandidate", { networkId, handle: "ada" })
+    await act(async () => button("Admettre Ada MBA").click())
+    await changeField('[name="reason"]', "Décision du réseau pour le pilote.")
+    await submitForm('form[aria-label="Admettre Ada MBA"]')
+    expect(state.mutation).toHaveBeenCalledWith({ networkId, personId: "person-ada", seniorityWaiver: false, reason: "Décision du réseau pour le pilote." })
+  })
+
+  it("garde les admissions hors des équipes des réseaux génériques", async () => {
+    state.data[ROLES] = holders({})
+    await render(true)
+    expect(state.queries.mock.calls.some(([name]) => name.startsWith("modules/diaspora/founders:"))).toBe(false)
   })
 
   it("un opérateur lecteur voit la liste, sans geste de nomination ni de retrait", async () => {

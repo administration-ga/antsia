@@ -12,7 +12,7 @@
  *    décision : ses décisions personnelles (« Mes données ») ;
  *  - `report_received`, `report_decided` (SU01d) : ses signalements (« Mes signalements »), pour
  *    le seul déclarant du dossier ;
- *  - mise en relation DIASPORA.GA (13 genres) : un sujet GÉNÉRIQUE — nature et référence opaque,
+ *  - mise en relation DIASPORA.GA (19 genres, prises de contact comprises) : un sujet GÉNÉRIQUE — nature et référence opaque,
  *    public et adresse de page relus par la tranche (`serviceNoticeView`) — que l'application
  *    DIASPORA.GA route elle-même ;
  *  - `page_signatory_invite`, `page_claim_decided` (PG-01) : la page, lisible par le destinataire à
@@ -123,14 +123,16 @@ async function moderationDecisionTarget(ctx: ReadCtx, row: Doc<"notifications">)
  * la tranche (`serviceNoticeView`) ; `null` quand elle ne se lit plus. Module pur hors base.
  */
 export function diasporaNoticeTarget(
-  row: Pick<Doc<"notifications">, "subjectServiceRequestId" | "subjectAssociationMembershipId" | "subjectServiceReviewId">,
+  row: Pick<Doc<"notifications">, "subjectServiceRequestId" | "subjectAssociationMembershipId" | "subjectServiceReviewId" | "subjectPageContactId">,
   view: ServiceNoticeDto | null,
 ): NotificationOpenTarget | null {
   if (view === null) return null
   const subject = row.subjectServiceRequestId !== undefined ? { subjectKind: "serviceRequest" as const, subjectId: row.subjectServiceRequestId as string }
     : row.subjectAssociationMembershipId !== undefined ? { subjectKind: "associationMembership" as const, subjectId: row.subjectAssociationMembershipId as string }
       : row.subjectServiceReviewId !== undefined ? { subjectKind: "serviceReview" as const, subjectId: row.subjectServiceReviewId as string }
-        : null
+        // IM-06 suite : la prise de contact — l'équipe (`provider`) ouvre l'onglet de la gestion de la page, le demandeur la fiche.
+        : row.subjectPageContactId !== undefined ? { subjectKind: "pageContact" as const, subjectId: row.subjectPageContactId as string }
+          : null
   if (subject === null) return null
   return { kind: "diasporaServiceNotice", audience: view.audience, subjectKind: subject.subjectKind, subjectId: subject.subjectId, requestId: view.requestId, pageHandle: view.pageHandle }
 }

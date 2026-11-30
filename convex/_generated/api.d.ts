@@ -106,6 +106,7 @@ import type * as modules_contextualMessaging_tables from "../modules/contextualM
 import type * as modules_contextualMessaging_threads from "../modules/contextualMessaging/threads.js";
 import type * as modules_diaspora_arrivalKit from "../modules/diaspora/arrivalKit.js";
 import type * as modules_diaspora_arrivalKitTables from "../modules/diaspora/arrivalKitTables.js";
+import type * as modules_diaspora_associationAnnouncementMutesTables from "../modules/diaspora/associationAnnouncementMutesTables.js";
 import type * as modules_diaspora_associationAnnouncements from "../modules/diaspora/associationAnnouncements.js";
 import type * as modules_diaspora_associationEventRules from "../modules/diaspora/associationEventRules.js";
 import type * as modules_diaspora_associationGroups from "../modules/diaspora/associationGroups.js";
@@ -404,6 +405,7 @@ import type * as modules_posts_mediaFeed from "../modules/posts/mediaFeed.js";
 import type * as modules_posts_nativeAuthor from "../modules/posts/nativeAuthor.js";
 import type * as modules_posts_placement from "../modules/posts/placement.js";
 import type * as modules_posts_postNotify from "../modules/posts/postNotify.js";
+import type * as modules_posts_postTags from "../modules/posts/postTags.js";
 import type * as modules_posts_postWrite from "../modules/posts/postWrite.js";
 import type * as modules_posts_posts from "../modules/posts/posts.js";
 import type * as modules_posts_tables from "../modules/posts/tables.js";
@@ -637,6 +639,7 @@ declare const fullApi: ApiFromModules<{
   "modules/contextualMessaging/threads": typeof modules_contextualMessaging_threads;
   "modules/diaspora/arrivalKit": typeof modules_diaspora_arrivalKit;
   "modules/diaspora/arrivalKitTables": typeof modules_diaspora_arrivalKitTables;
+  "modules/diaspora/associationAnnouncementMutesTables": typeof modules_diaspora_associationAnnouncementMutesTables;
   "modules/diaspora/associationAnnouncements": typeof modules_diaspora_associationAnnouncements;
   "modules/diaspora/associationEventRules": typeof modules_diaspora_associationEventRules;
   "modules/diaspora/associationGroups": typeof modules_diaspora_associationGroups;
@@ -935,6 +938,7 @@ declare const fullApi: ApiFromModules<{
   "modules/posts/nativeAuthor": typeof modules_posts_nativeAuthor;
   "modules/posts/placement": typeof modules_posts_placement;
   "modules/posts/postNotify": typeof modules_posts_postNotify;
+  "modules/posts/postTags": typeof modules_posts_postTags;
   "modules/posts/postWrite": typeof modules_posts_postWrite;
   "modules/posts/posts": typeof modules_posts_posts;
   "modules/posts/tables": typeof modules_posts_tables;

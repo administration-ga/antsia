@@ -424,7 +424,7 @@ function AdmittedWorkspace({ operator }: { operator: ConsoleOperator }) {
           champ dit lui-même son obligation (`aria-required`) ; la légende, une fois en tête des outils,
           explique l'astérisque à qui le voit. */}
       <p className="mb-4 text-sm text-muted-foreground">{t("console.requiredLegend")}</p>
-      <ConsoleQueryBoundary key={section} fallback={(error, retry) => <QueryFailure error={error} retry={retry} />}>{section === "networks" ? <NetworksPanel networks={networks} operator={operator} onSelect={(id) => navigate(section, id)} onDirtyChange={setDirty} onPendingChange={setPending} /> : <OperationsPanel section={section} networkId={selected?._id} canAdmin={operator.role === "platform_admin"} onDirtyChange={setDirty} onPendingChange={setPending} />}</ConsoleQueryBoundary>
+      <ConsoleQueryBoundary key={section} fallback={(error, retry) => <QueryFailure error={error} retry={retry} />}>{section === "networks" ? <NetworksPanel networks={networks} operator={operator} onSelect={(id) => navigate(section, id)} onDirtyChange={setDirty} onPendingChange={setPending} /> : <OperationsPanel showFounders={selected?.managedBy === "diaspora" && selected.status === "active"} section={section} networkId={selected?._id} canAdmin={operator.role === "platform_admin"} onDirtyChange={setDirty} onPendingChange={setPending} />}</ConsoleQueryBoundary>
     </div>
   </div>
 }

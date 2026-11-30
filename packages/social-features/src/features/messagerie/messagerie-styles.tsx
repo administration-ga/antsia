@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/messagerie-styles.tsx @ ad2e7fdc2 — adaptations : fenêtre détachée au format téléphone UNIQUE du moteur, 440 × 956 (largeur suivant la hauteur disponible — formule de la fenêtre d'appel flottante —, hauteur dérivée ; l'iCom flottant du socle était en 390 × 844) ; plus aucune couleur littérale : ombre de déplacement et contraste obligé du code QR par jetons (`--icom-float-drag-shadow`, `--qr-code-surface`, `--qr-code-ink`) ; règles du sur-titre de fonction des fils de poste (`.msg-row-eyebrow`) retirées avec la branche poste ; feuille portée par la constante exportée `MESSAGERIE_STYLES_CSS` (le gabarit n'est plus un texte enfant du JSX) ; doc : cliquet de couleur du moteur, pile z sans iAsted. ; contour des surfaces posées sur la page lu dans --esp-surface-border, filet d'origine en repli (aucun contour quand le thème distingue déjà la carte du fond). ; système épuré (ADR-0027) : filtres en puces grises sans filet (`--esp-chip-*`), filtre actif et onglet actif en pastille tonale (`--esp-tab-active-*`), décompte des non-lus aux couleurs des réactions (`--role-react-*`), facture d'origine en repli. ; réactions de message (`data-mine`) à la teinte des réactions (`--role-react-soft`) ; couleurs par fonction (ADR-0027) : « Écrire » d'une relation (`data-role="message"`) et bouton d'envoi du composeur aux couleurs des messages (`--role-message-*`), pastille de non-lus `.msg-badge` aux couleurs des réactions (`--role-react-*`), facture d'origine en repli. ; « Écrire à » du journal d'appels (`.icom-relations-action[data-role="message"]`) en tonal des messages (`--role-message-soft`, `--role-message-ink`), facture d'origine en repli ; aplats d'identité et leur texte selon les chartes (`--esp-identity-fill`, `--primary-fill-on`, pastille tonale des états actifs ; ADR-0027), facture d'origine en repli. ; IC-02 : rangée de la messagerie vocale du journal (`.iappel-voicemail-*`) et pastille des messages vocaux non écoutés sur la brique et la vue des appels (`.icom-tab-badge`, `.icom-view-badge`).
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/messagerie-styles.tsx @ ad2e7fdc2 — adaptations : fenêtre détachée au format téléphone UNIQUE du moteur, 440 × 956 (largeur suivant la hauteur disponible — formule de la fenêtre d'appel flottante —, hauteur dérivée ; l'iCom flottant du socle était en 390 × 844) ; plus aucune couleur littérale : ombre de déplacement et contraste obligé du code QR par jetons (`--icom-float-drag-shadow`, `--qr-code-surface`, `--qr-code-ink`) ; règles du sur-titre de fonction des fils de poste (`.msg-row-eyebrow`) retirées avec la branche poste ; feuille portée par la constante exportée `MESSAGERIE_STYLES_CSS` (le gabarit n'est plus un texte enfant du JSX) ; doc : cliquet de couleur du moteur, pile z sans iAsted. ; contour des surfaces posées sur la page lu dans --esp-surface-border, filet d'origine en repli (aucun contour quand le thème distingue déjà la carte du fond). ; système épuré (ADR-0027) : filtres en puces grises sans filet (`--esp-chip-*`), filtre actif et onglet actif en pastille tonale (`--esp-tab-active-*`), décompte des non-lus aux couleurs des réactions (`--role-react-*`), facture d'origine en repli. ; réactions de message (`data-mine`) à la teinte des réactions (`--role-react-soft`) ; couleurs par fonction (ADR-0027) : « Écrire » d'une relation (`data-role="message"`) et bouton d'envoi du composeur aux couleurs des messages (`--role-message-*`), pastille de non-lus `.msg-badge` aux couleurs des réactions (`--role-react-*`), facture d'origine en repli. ; « Écrire à » du journal d'appels (`.icom-relations-action[data-role="message"]`) en tonal des messages (`--role-message-soft`, `--role-message-ink`), facture d'origine en repli ; aplats d'identité et leur texte selon les chartes (`--esp-identity-fill`, `--primary-fill-on`, pastille tonale des états actifs ; ADR-0027), facture d'origine en repli. ; IC-02 : rangée de la messagerie vocale du journal (`.iappel-voicemail-*`) et pastille des messages vocaux non écoutés sur la brique et la vue des appels (`.icom-tab-badge`, `.icom-view-badge`). ; IM-09 : ligne du nom de l'en-tête (`msg-head-line`, `msg-head-badges`, `msg-head-slot`) et badges du correspondant en signes (`msg-badge-signs`).
 "use client"
 
 /**
@@ -518,6 +518,35 @@ export const MESSAGERIE_STYLES_CSS = `
           font-weight: 700;
         }
         .msg-panel[data-variant="page"] .msg-head-title { font-size: 16px; }
+        /* IM-09 : le nom, puis ce qui le suit — les badges en signes, entiers,
+           puis l'emplacement de l'application, qui cède sa largeur le PREMIER
+           (son contenu se tronque ou se coupe) avant que le nom ne s'abrège.
+           Sans rien à dire, l'en-tête garde son titre seul. */
+        .msg-head-line {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          min-width: 0;
+        }
+        .msg-head-line > .msg-head-title { flex: 0 1 auto; }
+        .msg-head-badges { display: inline-flex; flex: 0 0 auto; }
+        .msg-head-slot {
+          display: inline-flex;
+          align-items: center;
+          flex: 0 8 auto;
+          min-width: 0;
+          overflow: hidden;
+        }
+        .msg-badge-signs {
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+          flex: 0 0 auto;
+          vertical-align: -2px;
+        }
+        .msg-row-name .msg-badge-signs { margin-left: 4px; }
+        .msg-badge-sign { display: inline-flex; color: var(--ink-600); }
+        .msg-badge-sign[data-badge="verified"] { color: var(--role-social-ink, var(--primary)); }
 
         .msg-icon-btn {
           display: grid;

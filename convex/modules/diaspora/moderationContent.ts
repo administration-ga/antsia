@@ -6,7 +6,8 @@
  * `MODERATION_SURFACES` (moteur) et de `moderationTargetValidator` :
  * `diasporaAidQuestion`, `diasporaAidAnswer`, `diasporaAidMission`,
  * `diasporaMentorProfile`, `diasporaMentoringRequest`, `diasporaKitResource`,
- * `diasporaJobOffer`, `diasporaTalentProfile`, `diasporaJobApplication`.
+ * `diasporaJobOffer`, `diasporaTalentProfile`, `diasporaJobApplication` ; IM-06 suite (30/11/2026) :
+ * `diasporaPageContact`, le premier message d'une prise de contact avec une page.
  *
  * Politique retenue (G9) : un contenu de la vague H est VISIBLE dès son écriture
  * et modéré APRÈS signalement. Il ne passe en relecture préalable que si le
@@ -50,6 +51,7 @@ export const DIASPORA_MODERATION_SURFACES = [
   "diasporaJobOffer",
   "diasporaTalentProfile",
   "diasporaJobApplication",
+  "diasporaPageContact",
 ] as const satisfies readonly ModerationSurface[]
 
 export type DiasporaModerationSurface = (typeof DIASPORA_MODERATION_SURFACES)[number]

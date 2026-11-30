@@ -101,8 +101,8 @@ Plan : [`03_STORIES_CLIPS_DECOUVERTE_RECHERCHE.md`](03_STORIES_CLIPS_DECOUVERTE_
 | SD-08 | Sourdine des Stories et anneau sur le profil | P1 | S | S1 | aucune. | à faire |
 | SD-09 | Lecture des Clips : vitesse, boucle, reprise | P1 | S | S1 | décision du propriétaire. | à faire |
 | SD-10 | Source des Clips indexée | P1 | M | S1 | aucune. | à faire |
-| SD-11 | Recherche unifiée et recherches récentes | P1 | L | S1 | aucune. | à faire |
-| SD-12 | Mots-dièse indexés et suggestions | P1 | M | S1 | aucune. | à faire |
+| SD-11 | Recherche unifiée et recherches récentes | P1 | L | S1 | aucune. | Implémenté sur la branche d’intégration du 30 novembre. Vérification publique en attente. |
+| SD-12 | Mots-dièse indexés et suggestions | P1 | M | S1 | aucune. | Implémenté sur la branche d’intégration du 30 novembre. Vérification publique en attente. |
 | SD-13 | Découvrir complété par piliers | P1 | S | S1 | décision 2. | à faire |
 | SD-14 | Créer un Clip | P1 | M | S1 | aucune. | à faire |
 | SD-15 | Mobile : Stories complètes et recherche | P1 | L | S3 | publication TestFlight (propriétaire). | à faire |

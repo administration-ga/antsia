@@ -16,8 +16,15 @@
  * Gardes, dans l'ordre du moteur : adhésion et fonctionnalité « pages » (constructeurs), seau de
  * débit, puis droit : le DEMANDEUR, ou un SIGNATAIRE VIVANT de la page relu à chaque geste. Une prise
  * de contact d'autrui est introuvable (refus indistinct). Les règles viennent de `@diaspora-ga/domain`.
- * Aucun avis n'est émis ici : les avis neutres de la prise de contact attendent leur genre dans la
- * cloche (suite d'IM-06) ; la conversation acceptée a déjà les siens (`contextual_message`).
+ * Avis (IM-06 suite, 30/11/2026), par la porte unique et dans la transaction du geste : à l'équipe
+ * vivante de la page à l'arrivée (`page_contact_received`, vingt signataires au plus), au demandeur à
+ * l'acceptation ou au refus (`page_contact_accepted`, `page_contact_declined`) — sans motif, message
+ * ni nom de signataire ; la conversation acceptée a déjà les siens (`contextual_message`).
+ *
+ * Signalement (IM-06 suite) : le premier message est signalable par l'équipe vivante de la page, par
+ * le circuit de modération du moteur (surface `diasporaPageContact`, propriétaire : le demandeur). Un
+ * message retiré sort de la liste de l'équipe ; une prise de contact encore en attente est déclinée
+ * (`moderationTargets.ts`).
  */
 import {
   availablePageContactActions,
@@ -47,7 +54,9 @@ import { openContextualConversation, syncContextualConversation } from "../conte
 import { livePageTeamRole, liveSignatoryRole, readablePageOrNull } from "../pages/access"
 import { livePersonProfile } from "../people/miniProfile"
 import { assertDiasporaNetwork, assertPageOpenTo } from "./facts"
+import { isServedTo } from "./moderationContent"
 import { pageContactCloserValidator, pageContactDeclineReasonValidator, pageContactReasonValidator, pageContactStatusValidator } from "./pageContactsTables"
+import { noticePageContactAnswered, noticePageContactRequested } from "./serviceNotifications"
 
 const LIST_PAGE_MAX = 50
 const LIST_PAGE_BYTES = 1024 * 1024
@@ -115,6 +124,19 @@ async function requireSide(ctx: ReadScope, contactId: Id<"pageContacts">, actor:
   const access = await participantOf(ctx, contactId)
   if (!access || access.actor !== actor) return notFound()
   return access.contact
+}
+
+/**
+ * La prise de contact telle que l'ÉQUIPE VIVANTE de sa page la lit (signalement de son premier
+ * message, IM-06 suite) : signataire vivant d'une page du réseau, jamais le demandeur lui-même, et
+ * message encore servi à ce lecteur (ni retiré, ni déjà signalé par lui). `null` : refus indistinct.
+ */
+export async function teamReadablePageContactOrNull(ctx: Pick<QueryCtx, "db">, networkId: Id<"networks">, readerPersonId: Id<"persons">, contactId: Id<"pageContacts">): Promise<Doc<"pageContacts"> | null> {
+  const contact = await ctx.db.get(contactId)
+  if (!contact || contact.networkId !== networkId || contact.requesterPersonId === readerPersonId) return null
+  const page = await ctx.db.get(contact.pageId)
+  if (!page || page.networkId !== networkId || (await liveSignatoryRole(ctx, page, readerPersonId)) === null) return null
+  return (await isServedTo(ctx, "diasporaPageContact", contact._id, readerPersonId)) ? contact : null
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -221,7 +243,11 @@ export const pageContactsForPage = networkQuery({
             .order("desc")
             .paginate(boundedPage(args.paginationOpts))
     const rows: PageContactDto[] = []
-    for (const contact of result.page) rows.push(await project(ctx, contact, "page"))
+    for (const contact of result.page) {
+      // Un premier message retiré par la modération (ou que ce lecteur a signalé) ne se sert plus à l'équipe.
+      if (!(await isServedTo(ctx, "diasporaPageContact", contact._id, ctx.person._id))) continue
+      rows.push(await project(ctx, contact, "page"))
+    }
     return { ...result, page: rows }
   },
 })
@@ -308,6 +334,8 @@ export const createPageContact = networkMutation({
       createdAt: now,
       updatedAt: now,
     })
+    // L'équipe vivante de la page est avisée, sans motif, message ni nom du demandeur.
+    await noticePageContactRequested(ctx, contactId)
     return { contactId, created: true }
   },
 })
@@ -331,6 +359,8 @@ export const acceptPageContact = networkMutation({
     await ctx.db.patch(contact._id, { status, acceptedAt: now, updatedAt: now })
     // La conversation naît de l'acceptation ; politique fermée : « non ouvert », jamais un échec du geste.
     const opened = await openContextualConversation(ctx, conversationOf(contact._id))
+    // Le demandeur est avisé, sans nom de signataire.
+    await noticePageContactAnswered(ctx, contact._id, ctx.person._id)
     return { threadId: opened.opened ? opened.threadId : null }
   },
 })
@@ -349,6 +379,8 @@ export const declinePageContact = networkMutation({
     const now = Date.now()
     await ctx.db.patch(contact._id, { status, declinedAt: now, ...(reason !== null ? { declineReason: reason } : {}), updatedAt: now })
     await syncContextualConversation(ctx, conversationOf(contact._id))
+    // Le demandeur est avisé ; le motif fermé se lit sur la fiche, jamais dans l'avis.
+    await noticePageContactAnswered(ctx, contact._id, ctx.person._id)
     return null
   },
 })

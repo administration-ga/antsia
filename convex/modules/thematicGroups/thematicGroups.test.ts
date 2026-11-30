@@ -141,6 +141,8 @@ describe("cycle de vie d'un groupe", () => {
       groupId,
       media: [{ storageId, kind: "image", mimeType: "image/png", sizeBytes: PNG.length }],
     })
+    // Une ancienne référence dérivée doit suivre la publication lorsque le groupe est supprimé.
+    await t.run(async (ctx) => ctx.db.insert("postTags", { networkId: root, postId, tag: "menu", onRoot: false, publishedAt: Date.now() }))
     await bob.as.mutation(api.modules.engagement.engagement.toggleReaction, { networkId: root, postId, kind: "bravo" })
     await bob.as.mutation(api.modules.engagement.engagement.comment, { networkId: root, postId, body: "Miam" })
     await bob.as.mutation(api.modules.marks.marks.toggleMark, { networkId: root, postId, kind: "bookmark" })
@@ -152,6 +154,7 @@ describe("cycle de vie d'un groupe", () => {
     const remaining = await t.run(async (ctx) => ({
       group: await ctx.db.get(groupId),
       post: await ctx.db.get(postId),
+      tags: (await ctx.db.query("postTags").withIndex("by_post", (q) => q.eq("postId", postId)).take(1)).length,
       reactions: (await ctx.db.query("postReactions").take(10)).length,
       shards: (await ctx.db.query("postReactionShards").take(10)).length,
       comments: (await ctx.db.query("postComments").take(10)).length,
@@ -162,7 +165,7 @@ describe("cycle de vie d'un groupe", () => {
       scans: (await ctx.db.query("fileScans").take(10)).length,
       blob: await ctx.storage.getUrl(storageId),
     }))
-    expect(remaining).toEqual({ group: null, post: null, reactions: 0, shards: 0, comments: 0, marks: 0, reports: 0, members: 0, invites: 0, scans: 0, blob: null })
+    expect(remaining).toEqual({ group: null, post: null, tags: 0, reactions: 0, shards: 0, comments: 0, marks: 0, reports: 0, members: 0, invites: 0, scans: 0, blob: null })
   })
 })
 

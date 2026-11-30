@@ -1,4 +1,13 @@
 {
+  "founders": {
+    "title": "Founding members",
+    "count": "{{current}} active admissions out of {{max}} places",
+    "withdraw": "Withdraw {{name}}’s admission",
+    "already": "This person is already a founding member.",
+    "waiver": "Waive the waiting period for sponsorship",
+    "admit": "Admit {{name}}",
+    "history": "Withdrawn admissions"
+  },
   "common": {
     "loading": "Loading authorised data…",
     "empty": "There are no items in this list.",
@@ -53,6 +62,7 @@
     "diasporaJobOffer": "DIASPORA.GA job offers",
     "diasporaTalentProfile": "DIASPORA.GA talent profiles",
     "diasporaJobApplication": "DIASPORA.GA job applications",
+    "diasporaPageContact": "DIASPORA.GA contact requests to a page",
     "professionalProfile": "Professional profile",
     "professionalCollaboration": "Collaboration request",
     "editorialVersion": "Article version",

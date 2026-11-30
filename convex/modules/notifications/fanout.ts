@@ -60,8 +60,9 @@ export const fanoutSourceValidator = v.union(
   /**
    * AS-09 (antsia#179) : les adhérents ENTRÉS dans le groupe d'une association (membres non
    * partis), dans le réseau du groupe. La porte unique rejuge chacun au moment de sonner
-   * (adhésion vivante au groupe, lecture de l'annonce, jamais son auteur) : un abonné de la page
-   * qui n'est pas dans le groupe n'est jamais lu ici.
+   * (adhésion vivante au groupe, lecture de l'annonce, jamais son auteur, jamais un adhérent qui a
+   * coupé les annonces de cette association — NP-14) : un abonné de la page qui n'est pas dans le
+   * groupe n'est jamais lu ici.
    */
   v.object({ kind: v.literal("associationGroupMembers"), groupId: v.id("thematicGroups") }),
 )

@@ -14,6 +14,7 @@
  * identifiant à une CONNEXION non bloquée ; chaque manquement rend le même
  * refus (anti-oracle). Le refus d'une invitation n'émet rien.
  */
+import { syncPostTags } from "../posts/postTags"
 import {
   assertCanLeaveThematicGroup,
   assertThematicGroupDescription,
@@ -391,6 +392,7 @@ async function deleteNextGroupPost(ctx: MutationCtx, group: Doc<"thematicGroups"
   if (reports.length === DELETE_BATCH) return "pending"
   for (const medium of post.media ?? []) await purgeStoredFile(ctx, medium.storageId)
   await ctx.db.delete(post._id)
+  await syncPostTags(ctx, post._id)
   return "deleted"
 }
 

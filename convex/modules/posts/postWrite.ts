@@ -1,4 +1,4 @@
-// Dupliqué de socle/convex/modules/reseauPersonnel/postWrite.ts @ ad2e7fdc2 — adaptations : réseau, visibilité et `onRoot` (lisible depuis la racine) dénormalisés à l'écriture ; portée et pays ; citations résolues parmi les profils PUBLIÉS et membres du réseau de la publication (`resolveMentionedPersonIds`) ; cloche des citations par la porte unique (`notifyPerson`) avec la règle « qui peut être sonné » (`mentionCanSeePost`) — au plus 10 citations par publication (`MENTION_MAX_PER_POST`), aucune diffusion différée nécessaire ; partage compté dans l'agrégat ; aucun compteur sur la publication ; la session de direct annoncée portée (`directSessionId` → `liveSessionId`, lot 16), l'évènement annoncé porté (lot 12), la PAGE portée (lot 13 : forme `public`/`followers`, publication comptée pour la page, citations d'une note aux abonnés sonnées vers ses seuls abonnés et signataires vivants) ; branche organisation (l. 187-198) retirée.
+// Dupliqué de socle/convex/modules/reseauPersonnel/postWrite.ts @ ad2e7fdc2 — adaptations : réseau, visibilité et `onRoot` (lisible depuis la racine) dénormalisés à l'écriture ; portée et pays ; citations résolues parmi les profils PUBLIÉS et membres du réseau de la publication (`resolveMentionedPersonIds`) ; cloche des citations par la porte unique (`notifyPerson`) avec la règle « qui peut être sonné » (`mentionCanSeePost`) — au plus 10 citations par publication (`MENTION_MAX_PER_POST`), aucune diffusion différée nécessaire ; partage compté dans l'agrégat ; aucun compteur sur la publication ; la session de direct annoncée portée (`directSessionId` → `liveSessionId`, lot 16), l'évènement annoncé porté (lot 12), la PAGE portée (lot 13 : forme `public`/`followers`, publication comptée pour la page, citations d'une note aux abonnés sonnées vers ses seuls abonnés et signataires vivants) ; branche organisation (l. 187-198) retirée ; index des mots-dièse écrit à la création et au retrait de la lecture depuis la racine (`syncPostTags`, SD-12).
 /**
  * L'ÉCRITURE d'une publication — le geste commun à tous les écrivains,
  * présents (`posts.publish`) et à venir (annonce d'un direct, d'un évènement,
@@ -33,6 +33,7 @@ import { recordPagePost, recordShare } from "./counters"
 import { appendAudit } from "../platform/audit"
 import { hasNativePostAuthor } from "./nativeAuthor"
 import { purgeMaterializedPost, schedulePostFeed } from "./feedMaterialization"
+import { syncPostTags } from "./postTags"
 import { getRootNetwork } from "../../lib/access"
 import { pageEventAccess } from "../events/pageEventAccess"
 import { canReadPageEventGalleryPost } from "../events/pageEventGalleryAccess"
@@ -79,6 +80,8 @@ export function isOnRoot(network: Pick<Doc<"networks">, "kind">, visibility: Con
 export async function withdrawPostRootVisibility(ctx: MutationCtx, post: Doc<"posts">, network: Doc<"networks">, actorPersonId?: Id<"persons">): Promise<void> {
   if (post.visibility !== "root") return
   await ctx.db.patch(post._id, { visibility: "network", onRoot: isOnRoot(network, "network"), updatedAt: Date.now() })
+  // SD-12 : l'index des mots-dièse suit la lecture depuis la racine.
+  await syncPostTags(ctx, post._id)
   if (network.kind !== "root") {
     const root = await getRootNetwork(ctx)
     if (root) await purgeMaterializedPost(ctx, post._id, root._id)
@@ -189,6 +192,8 @@ export async function writePost(ctx: MutationCtx, input: PostWriteInput): Promis
     updatedAt: now,
   }
   const postId = await ctx.db.insert("posts", doc)
+  // SD-12 : l'index des mots-dièse, avant la modération (une publication en relecture garde sa ligne, la garde la tait).
+  await syncPostTags(ctx, postId)
   const admitted = input.editorialArticleId !== undefined && input.pageId !== undefined
     ? await moderateOwnedContentWrite(ctx, { networkId: input.network._id, owner: { pageId: input.pageId }, kind: "post", id: postId, text: input.body })
     : input.pageEventGalleryId !== undefined && input.pageId !== undefined

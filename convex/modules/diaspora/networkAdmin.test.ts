@@ -156,7 +156,7 @@ async function writes(f: Fixture) {
 async function founderDecisions(f: Fixture) {
   return await f.t.run(async (ctx) =>
     (await ctx.db.query("engineAudit").withIndex("by_network_at", (q) => q.eq("networkId", f.network)).take(200))
-      .filter((row) => row.action.startsWith("diaspora.founder_"))
+      .filter((row) => row.action.startsWith("diaspora.founder_") && row.subjectId === f.founder.personId)
       .map((row) => ({ action: row.action, capacity: row.capacity, actorPersonId: row.actorPersonId, subject: { table: row.subjectTable, id: row.subjectId }, details: row.details })),
   )
 }

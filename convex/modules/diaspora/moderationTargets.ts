@@ -13,7 +13,8 @@
  * réponse, le mentor de son profil, le MENTORÉ de sa demande (signalable par le
  * mentor seul), l'auteur d'une ressource personnelle, la personne d'un profil de
  * talent, la personne qui candidate (candidature signalable par l'équipe vivante
- * de la page seule). Une mission, une offre ou une ressource portée par une page
+ * de la page seule), le DEMANDEUR d'une prise de contact (son premier message, signalable par
+ * l'équipe vivante de la page seule — IM-06 suite). Une mission, une offre ou une ressource portée par une page
  * appartiennent à la PAGE : aucune personne n'en devient propriétaire, et un
  * signataire vivant ne signale pas le contenu de sa page (refus indistinct ; le
  * moteur lui refuse aussi de le trancher, par l'état de modération de la page).
@@ -35,6 +36,7 @@ import { readableJobOfferOrNull, readableTalentProfileOrNull, teamReadableJobApp
 import { mentoringRequestForMentorOrNull, readableMentorProfileOrNull } from "./mentoring"
 import { type DiasporaModerationSurface, isDiasporaSurface } from "./moderationContent"
 import { readableAidAnswerOrNull, readableAidMissionOrNull, readableAidQuestionOrNull } from "./mutualAid"
+import { teamReadablePageContactOrNull } from "./pageContacts"
 
 type ReadCtx = Pick<QueryCtx, "db">
 type ModerationTarget = Infer<typeof moderationTargetValidator>
@@ -55,6 +57,8 @@ const LONG_BODY_EXCERPT = 4_000
 export const APPLICATION_MESSAGE_EXCERPT = 500
 /** Une demande de mentorat : son objectif tronqué, ni message ni créneaux. */
 export const MENTORING_GOAL_EXCERPT = 80
+/** Une prise de contact : un extrait de son premier message, ni motif ni nom du demandeur. */
+export const PAGE_CONTACT_MESSAGE_EXCERPT = 500
 
 const excerpt = (value: string | undefined, maximum: number): string | null => (value ? value.slice(0, maximum) : null)
 
@@ -119,6 +123,10 @@ export async function resolveDiasporaTarget(
       const application = await teamReadableJobApplicationOrNull(ctx, network._id, personId, target.id)
       return application ? { ownerPersonId: application.candidatePersonId } : null
     }
+    case "diasporaPageContact": {
+      const contact = await teamReadablePageContactOrNull(ctx, network._id, personId, target.id)
+      return contact ? { ownerPersonId: contact.requesterPersonId } : null
+    }
   }
 }
 
@@ -131,6 +139,8 @@ export async function resolveDiasporaTarget(
  *  - demande de mentorat : rien ne reste ouvert au nom d'un contenu retiré — en
  *    attente, elle est déclinée ; en cours, close (par le système) : la boîte du
  *    mentor, le plafond du mentoré et la paire se libèrent ;
+ *  - prise de contact (IM-06 suite) : en attente, elle est déclinée sans motif ; acceptée, sa
+ *    conversation continue (seul le premier message est retiré) ;
  *  - autres natures : le masque de modération suffit (lectures filtrées par
  *    `isServedTo`), aucun compteur stocké n'en dépend.
  * Conversations contextuelles (CC-3b) : la demande de mentorat déclinée ou close
@@ -154,6 +164,13 @@ export async function removeDiasporaTarget(ctx: MutationCtx, target: ModerationT
     if (status === "sent") await ctx.db.patch(request._id, { status: "declined", closedBy: "system", closedAt: now, updatedAt: now })
     else if (status === "accepted") await ctx.db.patch(request._id, { status: "closed", closedBy: "system", closedAt: now, updatedAt: now })
     await syncContextualConversation(ctx, { kind: "diasporaMentoring", id: request._id })
+  } else if (target.kind === "diasporaPageContact") {
+    const contact = await ctx.db.get(target.id)
+    if (!contact) return
+    if (contact.status === "requested") {
+      await ctx.db.patch(contact._id, { status: "declined", declinedAt: now, updatedAt: now })
+      await syncContextualConversation(ctx, { kind: "diasporaPageContact", id: contact._id })
+    }
   }
   await scheduleConversationSync(ctx, target)
 }
@@ -235,6 +252,10 @@ export async function diasporaModerationExcerpt(ctx: ReadCtx, networkId: Id<"net
     case "diasporaJobApplication": {
       const row = await ctx.db.get(target.id)
       return row && row.networkId === networkId && row.status !== "withdrawn" ? { title: null, body: excerpt(row.message, APPLICATION_MESSAGE_EXCERPT) } : null
+    }
+    case "diasporaPageContact": {
+      const row = await ctx.db.get(target.id)
+      return row && row.networkId === networkId ? { title: null, body: excerpt(row.message, PAGE_CONTACT_MESSAGE_EXCERPT) } : null
     }
   }
 }

@@ -9,7 +9,9 @@
  *    refusés de la même façon qu'un tiers ;
  *  · deux annonces par semaine et par association ; rejouer une clé ne prévient pas de nouveau ;
  *  · un adhérent parti ne lit plus l'avis (ni carte, ni destination, ni transport) ; une annonce
- *    retenue par la relecture ne prévient personne.
+ *    retenue par la relecture ne prévient personne ;
+ *  · NP-14 (sourdine par association) : l'adhérent qui coupe les annonces de l'association n'en
+ *    reçoit plus, les autres oui ; ses autres avis sociaux et son adhésion au groupe restent.
  */
 import { engineErrorAppRule, engineErrorCode } from "@antsia/social-contracts/errors"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -18,6 +20,7 @@ import { api, internal } from "../../_generated/api"
 import type { Id } from "../../_generated/dataModel"
 import { SEED_CONFIRMATION } from "../../seeds/foundations"
 import { joinDeclaredDiasporaFixture, openNetworkFeatures, testConvex } from "../../test.setup"
+import { notifyPerson } from "../notifications/notify"
 import { notificationStillVisible } from "../notifications/policy"
 
 type T = ReturnType<typeof testConvex>
@@ -164,5 +167,50 @@ describe("AS-09 — annonce aux adhérents (antsia#179)", () => {
     expect(await announce(f, f.admin, "annonce-relue")).toMatchObject({ created: true, moderation: "pending_review", announced: false })
     await f.t.finishAllScheduledFunctions(vi.runAllTimers)
     expect(await announcements(f, f.first)).toEqual([])
+  })
+
+  it("NP-14 — l'adhérent qui coupe les annonces de l'association n'en reçoit plus, les autres oui ; rétablir rend les suivantes", async () => {
+    const f = await fixture()
+    const mute = (who: Person, muted: boolean) => who.as.mutation(ANNOUNCE.setAnnouncementMute, { networkId: f.networkId, pageId: f.pageId, muted })
+    expect(await f.first.as.query(ANNOUNCE.announcementMute, { networkId: f.networkId, groupId: f.groupId })).toEqual({ canMute: true, muted: false })
+    // Une abonnée de la page hors du groupe n'a rien à couper.
+    expect(await f.follower.as.query(ANNOUNCE.announcementMute, { networkId: f.networkId, groupId: f.groupId })).toEqual({ canMute: false, muted: false })
+    expect(await mute(f.first, true)).toEqual({ muted: true })
+    expect(await mute(f.first, true)).toEqual({ muted: true })
+    expect(await f.first.as.query(ANNOUNCE.announcementMute, { networkId: f.networkId, groupId: f.groupId })).toEqual({ canMute: true, muted: true })
+    const listed = await f.first.as.query(ANNOUNCE.myAnnouncementMutes, { networkId: f.networkId, paginationOpts: FIRST })
+    expect(listed.page).toHaveLength(1)
+    expect(listed.page[0]).toMatchObject({ pageId: f.pageId, page: { pageId: f.pageId, handle: f.handle, name: "Amicale des Gabonais de Lyon" } })
+    // Une préférence par personne : l'adhérente voisine n'en voit rien.
+    expect((await f.second.as.query(ANNOUNCE.myAnnouncementMutes, { networkId: f.networkId, paginationOpts: FIRST })).page).toEqual([])
+
+    await announce(f, f.admin, "annonce-sourdine-1")
+    await f.t.finishAllScheduledFunctions(vi.runAllTimers)
+    expect(await announcements(f, f.first)).toEqual([])
+    expect(await announcements(f, f.second)).toHaveLength(1)
+    // L'adhésion au groupe reste : l'annonce se lit sur le mur.
+    expect((await f.first.as.query(THEMATIC.groupWall, { networkId: f.networkId, groupId: f.groupId })).items).toHaveLength(1)
+    // Les autres avis sociaux ne sont pas coupés.
+    const other = await f.t.run(async (ctx) => await notifyPerson(ctx, { networkId: f.networkId, recipientPersonId: f.first.personId, actorPersonId: f.second.personId, kind: "new_follower" }))
+    expect(other).not.toBeNull()
+
+    expect(await mute(f.first, false)).toEqual({ muted: false })
+    expect((await f.first.as.query(ANNOUNCE.myAnnouncementMutes, { networkId: f.networkId, paginationOpts: FIRST })).page).toEqual([])
+    await announce(f, f.editor, "annonce-sourdine-2")
+    await f.t.finishAllScheduledFunctions(vi.runAllTimers)
+    expect(await announcements(f, f.first)).toHaveLength(1)
+    expect(await announcements(f, f.second)).toHaveLength(2)
+  })
+
+  it("NP-14 — couper exige une association lisible du réseau ; rétablir reste toujours possible", async () => {
+    const f = await fixture()
+    const other = await f.t.run(async (ctx) => await ctx.db.insert("pages", {
+      networkId: f.networkId, handle: "entreprise-annonces", name: "Entreprise de test", ownerKind: "company", trust: "community", trustRank: 0,
+      visibility: "network", onRoot: false, status: "active", searchText: "entreprise", createdAt: NOW, updatedAt: NOW,
+    }))
+    expect(await codeOf(f.first.as.mutation(ANNOUNCE.setAnnouncementMute, { networkId: f.networkId, pageId: other, muted: true }))).toBe("notFound")
+    expect(await f.first.as.mutation(ANNOUNCE.setAnnouncementMute, { networkId: f.networkId, pageId: other, muted: false })).toEqual({ muted: false })
+    const rows = await f.t.run(async (ctx) => await ctx.db.query("associationAnnouncementMutes").take(10))
+    expect(rows).toEqual([])
   })
 })

@@ -1,4 +1,4 @@
-// Dupliqué de socle/convex/modules/reseauPersonnel/domain.ts (l. 664-754 et 939-988) @ ad2e7fdc2 — adaptations : hashtags, mentions et découpage riche réunis dans leur propre module (même code, mêmes motifs).
+// Dupliqué de socle/convex/modules/reseauPersonnel/domain.ts (l. 664-754 et 939-988) @ ad2e7fdc2 — adaptations : hashtags, mentions et découpage riche réunis dans leur propre module (même code, mêmes motifs) ; SD-12 : mot saisi, bornes d'un préfixe et règle d'indexation des mots-dièse, propres au moteur.
 /**
  * Le texte RICHE d'une publication : hashtags, mentions, et le découpage en
  * segments qui permet de les rendre cliquables SANS jamais interpréter de
@@ -26,6 +26,60 @@ export function extractHashtags(body: string): string[] {
     if (seen.size >= HASHTAG_MAX_PER_POST) break
   }
   return [...seen]
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SD-12 — l'index des mots-dièse (`postTags`)
+// ═══════════════════════════════════════════════════════════════
+
+/** Un mot-dièse entier (sans « # ») : la forme du motif d'extraction, ancrée. */
+const HASHTAG_WORD = /^[\p{L}\p{N}_]{2,30}$/u
+/** Un début de mot-dièse : une lettre suffit (suggestion). */
+const HASHTAG_PREFIX = /^[\p{L}\p{N}_]{1,30}$/u
+
+/** Le mot saisi, avant le jugement : recomposé (NFC), sans espaces ni « # » de tête. */
+function rawHashtagInput(input: string): string {
+  return input.normalize("NFC").trim().replace(/^#+/u, "")
+}
+
+/**
+ * Un mot-dièse SAISI (lien, champ de recherche), ramené à la clé de l'index : la forme jugée
+ * par le même motif que l'extraction, PUIS mise en minuscules — dans cet ordre, comme
+ * `extractHashtags`, pour que le mot saisi et le mot rangé soient une seule clé. `null` : ce
+ * n'est pas un mot-dièse (trop court, trop long, espace, ponctuation).
+ */
+export function normalizeHashtag(input: string): string | null {
+  const raw = rawHashtagInput(input)
+  return HASHTAG_WORD.test(raw) ? raw.toLowerCase() : null
+}
+
+/** Un DÉBUT de mot-dièse saisi, pour la suggestion : une lettre à trente ; `null` sinon. */
+export function normalizeHashtagPrefix(input: string): string | null {
+  const raw = rawHashtagInput(input)
+  return HASHTAG_PREFIX.test(raw) ? raw.toLowerCase() : null
+}
+
+/**
+ * Les bornes `[lower, upper)` des mots qui commencent par `prefix`, dans l'ordre d'un index :
+ * la borne haute est le préfixe dont le DERNIER point de code avance d'un cran. L'ordre des
+ * points de code est celui des octets UTF-8 comme celui des unités UTF-16 (hors plan de base,
+ * les paires de substitution le gardent) : la borne vaut pour les accents et les écritures
+ * lointaines. ⚠️ Jamais `prefix + "\uffff"` : un caractère hors du plan de base la dépasse en UTF-8.
+ */
+export function hashtagPrefixBounds(prefix: string): { lower: string; upper: string } {
+  const points = [...prefix]
+  const last = points.pop()
+  if (last === undefined) return { lower: "", upper: "" }
+  return { lower: prefix, upper: `${points.join("")}${String.fromCodePoint((last.codePointAt(0) ?? 0) + 1)}` }
+}
+
+/**
+ * Une publication alimente-t-elle l'index des mots-dièse ? PUBLIÉE et d'audience PUBLIQUE
+ * seulement : un index d'une audience réservée ferait fuir des suggestions. Ce n'est pas un
+ * droit : chaque lecture relit la publication et sa garde.
+ */
+export function isTagIndexable(post: { status: "published" | "removed"; audience: "public" | "connections" | "group" | "followers" }): boolean {
+  return post.status === "published" && post.audience === "public"
 }
 
 // ═══════════════════════════════════════════════════════════════

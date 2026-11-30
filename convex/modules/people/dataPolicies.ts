@@ -45,6 +45,8 @@ export const DATA_TABLE_POLICIES: Record<string, { shared?: boolean; owners?: re
   postReactions: {parents: ["postId"]},
   postComments: {owners: ["authorPersonId"],parents: ["postId"]},
   postReactionShards: {parents: ["postId"]},
+  // SD-12 : référence dérivée d'une publication publique ; elle part avec elle, sans personne.
+  postTags: {parents: ["postId"]},
   fileScans: {owners: ["uploadedByPersonId"]},
   // Réservation technique d'une copie PA9 avant admission : suit son miroir.
   fileStagingReservations: {owners: [], parents: ["mirrorId"]},
@@ -219,6 +221,9 @@ export const DATA_TABLE_POLICIES: Record<string, { shared?: boolean; owners?: re
   serviceReviewReplies: {owners: [], parents: ["reviewId"]},
   // Adhésions d'associations DIASPORA.GA : une ligne par personne et par page, à la personne.
   associationMemberships: {owners: ["personId"]},
+  // AS-09 suite (NP-14) : la sourdine des annonces d'une association est un réglage de la PERSONNE ;
+  // la page n'en est pas propriétaire et ne la lit jamais. Exportée et effacée avec la personne.
+  associationAnnouncementMutes: {owners: ["personId"]},
   // Vague H DIASPORA.GA (classement délégué par ANTSIA le 18/10/2026).
   // Entraide : question et réponse à leur auteur (comme une publication et ses commentaires) ;
   // la mission est un contenu de PAGE ; l'inscription bénévole est à la personne et suit sa mission.

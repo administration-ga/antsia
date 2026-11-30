@@ -1,4 +1,13 @@
 {
+  "founders": {
+    "title": "Membres fondateurs",
+    "count": "{{current}} admissions en vigueur sur {{max}} places",
+    "withdraw": "Retirer l’admission {{name, de}}",
+    "already": "Cette personne est déjà membre fondatrice.",
+    "waiver": "Accorder la dispense d’ancienneté pour parrainer",
+    "admit": "Admettre {{name}}",
+    "history": "Admissions retirées"
+  },
   "common": {
     "loading": "Chargement des données autorisées…",
     "empty": "Aucun élément dans cette liste.",
@@ -53,6 +62,7 @@
     "diasporaJobOffer": "Offres d’emploi DIASPORA.GA",
     "diasporaTalentProfile": "Profils de talent DIASPORA.GA",
     "diasporaJobApplication": "Candidatures DIASPORA.GA",
+    "diasporaPageContact": "Prises de contact avec une page DIASPORA.GA",
     "professionalProfile": "Profil professionnel",
     "professionalCollaboration": "Demande de collaboration",
     "editorialVersion": "Version d’article",

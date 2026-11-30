@@ -1,4 +1,4 @@
-// Dupliqué de socle/convex/functions/chats.ts (l. 118-320 : `validateParticipation`, `requireSameChatReply`, `isDeletedForUser`, `projectChatReplyTo`, `enrichChatMessagePage`) @ ad2e7fdc2 — adaptations : participant ET réseau (le fil appartient au réseau de la fonction appelée) ; un BLOCAGE entre les deux participants ferme le fil (refus indistinct, D13) ; postes et fils standard retirés ; DTO ALLOWLISTÉ (plus de `...message` : ni identifiant de stockage, ni clé d'idempotence, ni liste de masquage), expéditeur nommé par le contrat `counterpartLabel` (profil publié, sinon nom choisi — plus après une demande d'effacement —, jamais d'e-mail — D21) ; pièces par la garde des fichiers (URL ou retenue nommée) ; réponse citée et provenance relues. ; IC-04 : accusé « Lu » servi à l'expéditeur seulement si les DEUX personnes du fil ont laissé leurs accusés de lecture actifs (`readReceiptsServed`, réciprocité).
+// Dupliqué de socle/convex/functions/chats.ts (l. 118-320 : `validateParticipation`, `requireSameChatReply`, `isDeletedForUser`, `projectChatReplyTo`, `enrichChatMessagePage`) @ ad2e7fdc2 — adaptations : participant ET réseau (le fil appartient au réseau de la fonction appelée) ; un BLOCAGE entre les deux participants ferme le fil (refus indistinct, D13) ; postes et fils standard retirés ; DTO ALLOWLISTÉ (plus de `...message` : ni identifiant de stockage, ni clé d'idempotence, ni liste de masquage), expéditeur nommé par le contrat `counterpartLabel` (profil publié, sinon nom choisi — plus après une demande d'effacement —, jamais d'e-mail — D21) ; pièces par la garde des fichiers (URL ou retenue nommée) ; réponse citée et provenance relues. ; IC-04 : accusé « Lu » servi à l'expéditeur seulement si les DEUX personnes du fil ont laissé leurs accusés de lecture actifs (`readReceiptsServed`, réciprocité). ; IM-09 : l'étiquette du correspondant porte ses BADGES de confiance, calculés à la lecture par le mini-profil dans le réseau de la fonction appelée (adhésion consulaire vérifiée comprise), jamais stockés.
 /**
  * La garde d'un fil personnel et la projection de ses messages.
  *
@@ -116,11 +116,17 @@ export type MessageDto = {
   readAt: number | null
 }
 
-type ProfileCtx = Pick<QueryCtx, "db" | "storage">
+/** `network` : le réseau de la fonction appelée — il décide des badges locaux (IM-09). */
+type ProfileCtx = Pick<QueryCtx, "db" | "storage"> & { network?: Doc<"networks"> }
 
 /**
  * Nommer UNE personne vue d'un fil : profil publié, sinon le nom qu'elle a
  * CHOISI — plus après une demande d'effacement —, sinon le libellé neutre.
+ *
+ * IM-09 : la CONFIANCE suit le nom. Les badges sont ceux du mini-profil,
+ * recalculés à CHAQUE lecture (liens d'identité vivants, adhésion consulaire
+ * vérifiée du réseau courant) : aucune table de la messagerie n'en garde la
+ * trace, et une révocation se lit au rendu suivant. Sans profil publié, aucun.
  */
 export async function counterpartOf(
   ctx: ProfileCtx,
