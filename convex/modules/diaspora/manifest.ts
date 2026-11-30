@@ -128,6 +128,8 @@ export const DIASPORA_SLICE_MANIFEST = {
     "arrivalKitTables.ts": "arrivalKit",
     // AS-09 (antsia#179) : l'annonce aux adhérents vit dans le groupe de l'association.
     "associationAnnouncements.ts": "groupsAndEvents",
+    // AS-09 suite (NP-14) : la sourdine des annonces suit l'annonce.
+    "associationAnnouncementMutesTables.ts": "groupsAndEvents",
     "associationEventRules.ts": "groupsAndEvents",
     "associationGroups.ts": "groupsAndEvents",
     "associations.ts": "pages",

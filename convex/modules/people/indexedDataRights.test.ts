@@ -294,7 +294,7 @@ describe("DP-F1 — effacement complet après service, association et messagerie
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
   afterEach(() => vi.useRealTimers())
 
-  it("demande de service, proposition, rendez-vous, avis et réponse, adhésion, fil contextuel et messages", async () => {
+  it("demande de service, proposition, rendez-vous, avis et réponse, adhésion, sourdine des annonces, fil contextuel et messages", async () => {
     const t = testConvex()
     const user: unknown = await t.mutation(components.betterAuth.adapter.create, { input: { model: "user", data: { name: "Recette", email: "dp-f1-recette@example.test", emailVerified: true, createdAt: NOW, updatedAt: NOW } } })
     if (!user || typeof user !== "object" || !("_id" in user) || typeof user._id !== "string") throw new Error("Utilisateur de recette absent")
@@ -315,13 +315,16 @@ describe("DP-F1 — effacement complet après service, association et messagerie
       const replyId = await ctx.db.insert("serviceReviewReplies", { networkId, reviewId, pageId, authorPersonId: signatory, body: "Merci", version: 1, status: "active", createdAt: NOW, updatedAt: NOW })
       const membershipId = await ctx.db.insert("associationMemberships", { networkId, pageId, personId: me, status: "accepted", role: "member", requestedAt: NOW, statusChangedAt: NOW, version: 1, decidedByPersonId: signatory, createdAt: NOW, updatedAt: NOW })
       const decidedByMe = await ctx.db.insert("associationMemberships", { networkId, pageId, personId: signatory, status: "accepted", role: "animator", requestedAt: NOW, statusChangedAt: NOW, version: 1, decidedByPersonId: me, createdAt: NOW, updatedAt: NOW })
+      // NP-14 : la sourdine des annonces de l'association part avec la personne ; celle d'autrui reste.
+      const muteMine = await ctx.db.insert("associationAnnouncementMutes", { networkId, personId: me, pageId, createdAt: NOW })
+      const muteOther = await ctx.db.insert("associationAnnouncementMutes", { networkId, personId: signatory, pageId, createdAt: NOW })
       const contextThread = await ctx.db.insert("contextualThreads", { networkId, kind: "diasporaServiceRequest", contextKey: `service:${requestId}`, serviceRequestId: requestId, requesterPersonId: me, status: "open", revision: 1, lastMessageAt: NOW, createdAt: NOW, updatedAt: NOW })
       const contextMine = await ctx.db.insert("contextualMessages", { networkId, threadId: contextThread, side: "requester", voice: "person", authorPersonId: me, content: "Bonjour", idempotencyKey: "dp-f1-c1", digest: "d1", createdAt: NOW })
       const contextPage = await ctx.db.insert("contextualMessages", { networkId, threadId: contextThread, side: "responder", voice: "page", pageSpeakerPersonId: signatory, content: "Réponse de la page", idempotencyKey: "dp-f1-c2", digest: "d2", createdAt: NOW + 1 })
       const [low, high] = [me, signatory].sort() as [Id<"persons">, Id<"persons">]
       const thread = await ctx.db.insert("personalThreads", { networkId, personLow: low, personHigh: high, initiatedByPersonId: me, status: "active", lastMessageAt: NOW, createdAt: NOW })
       const message = await ctx.db.insert("personalMessages", { networkId, threadId: thread, senderPersonId: me, content: "Message privé", createdAt: NOW })
-      return { me, signatory, pageId, offerId, requestId, proposalId, bookingId, reviewId, replyId, membershipId, decidedByMe, contextThread, contextMine, contextPage, thread, message }
+      return { me, signatory, pageId, offerId, requestId, proposalId, bookingId, reviewId, replyId, membershipId, decidedByMe, muteMine, muteOther, contextThread, contextMine, contextPage, thread, message }
     })
     await as.query(api.modules.people.persons.getMyPerson, {})
     await as.mutation(api.modules.people.erasure.requestErasure, { confirmation: "DELETE_MY_ANTSIA_ACCOUNT" })
@@ -333,7 +336,8 @@ describe("DP-F1 — effacement complet après service, association et messagerie
       await t.finishInProgressScheduledFunctions()
     }
     const state = await t.run(async (ctx) => ({
-      gone: (await Promise.all([ids.me, ids.requestId, ids.proposalId, ids.bookingId, ids.reviewId, ids.replyId, ids.membershipId, ids.contextThread, ids.contextMine, ids.contextPage, ids.message].map((id) => ctx.db.get(id)))).filter((row) => row !== null),
+      gone: (await Promise.all([ids.me, ids.requestId, ids.proposalId, ids.bookingId, ids.reviewId, ids.replyId, ids.membershipId, ids.muteMine, ids.contextThread, ids.contextMine, ids.contextPage, ids.message].map((id) => ctx.db.get(id)))).filter((row) => row !== null),
+      muteOther: await ctx.db.get(ids.muteOther),
       page: await ctx.db.get(ids.pageId), offer: await ctx.db.get(ids.offerId), thread: await ctx.db.get(ids.thread), decidedByMe: await ctx.db.get(ids.decidedByMe),
       targets: await ctx.db.query("dataErasureTargets").first(), jobs: await ctx.db.query("dataErasureJobs").first(),
     }))
@@ -343,6 +347,7 @@ describe("DP-F1 — effacement complet après service, association et messagerie
     expect(state.thread).not.toBeNull()
     expect(state.decidedByMe).not.toBeNull()
     expect(state.decidedByMe?.decidedByPersonId).toBeUndefined()
+    expect(state.muteOther).not.toBeNull()
     expect(state.targets).toBeNull()
     expect(state.jobs).toBeNull()
   }, 60_000)

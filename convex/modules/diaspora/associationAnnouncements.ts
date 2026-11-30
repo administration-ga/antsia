@@ -13,10 +13,17 @@
  *  · l'avis `association_announcement` est un avis du SYSTÈME : sans acteur, sans titre ni contenu ;
  *    son sujet est la publication, relue avec sa garde à l'écriture, avant tout transport et à
  *    l'ouverture (adhérent vivant du groupe, lecture de la publication, jamais son auteur). Un
- *    abonné de la page qui n'est pas entré dans le groupe n'est jamais prévenu.
+ *    abonné de la page qui n'est pas entré dans le groupe n'est jamais prévenu ;
+ *  · AS-09 suite (NP-14) : un adhérent coupe les annonces d'UNE association (« Couper les
+ *    annonces »), sans couper les autres avis sociaux ni quitter le groupe. La porte d'écriture
+ *    (`associationAnnouncementAdmitted`, relue par `notifyPerson` pour chaque destinataire de la
+ *    diffusion) ne l'avertit plus ; les avis déjà reçus restent dans sa cloche. La préférence est
+ *    une ligne par personne, par réseau et par page (`associationAnnouncementMutes`), bornée par le
+ *    réseau, au débit des réglages d'avis, exportée et effacée avec la personne.
  */
 import { assertPostContent, assertPostReach } from "@antsia/social-domain/content"
 import type { NotificationOpenTarget } from "@antsia/social-domain/notificationOpenTarget"
+import { paginationOptsValidator, paginationResultValidator } from "convex/server"
 import { v } from "convex/values"
 
 import type { Doc, Id } from "../../_generated/dataModel"
@@ -27,7 +34,7 @@ import { networkMutation, networkQuery } from "../../lib/functions"
 import { enforceRateLimit } from "../../lib/rateLimit"
 import { enqueueFanout } from "../notifications/fanout"
 import { liveSignatoryRole, pageCardOf } from "../pages/access"
-import type { PageCard } from "../pages/validators"
+import { pageCardValidator, type PageCard } from "../pages/validators"
 import { canSeePostDoc } from "../posts/access"
 import { ownPostModerationValidator, writtenPostModeration } from "../posts/authorModeration"
 import { assertPostPlacement, placementOf } from "../posts/placement"
@@ -109,6 +116,7 @@ export const announceToMembers = networkMutation({
     const moderation = await writtenPostModeration(ctx, postId)
     // Retenue par la relecture, l'annonce n'est lue de personne : aucun adhérent n'est prévenu.
     if (moderation !== "published") return { postId, created: true, moderation, announced: false }
+    // La porte unique rejuge chaque adhérent au moment de sonner : sourdine de cette association comprise (NP-14).
     await enqueueFanout(ctx, { networkId: ctx.networkId, kind: "association_announcement", subject: { post: postId }, source: { kind: "associationGroupMembers", groupId: group._id } })
     return { postId, created: true, moderation, announced: true }
   },
@@ -130,17 +138,38 @@ async function announcedPostFor(ctx: ReadCtx, networkId: Id<"networks">, recipie
   return { post, group }
 }
 
-/** L'avis `association_announcement` s'écrit-il pour ce destinataire ? (porte d'écriture) */
-export async function associationAnnouncementAdmitted(ctx: ReadCtx, networkId: Id<"networks">, recipientPersonId: Id<"persons">, postId: Id<"posts">): Promise<boolean> {
+/** L'annonce se lit-elle encore pour ce destinataire ? Personne présente, membre actif, puis la publication et son groupe. */
+async function announcementReadableFor(ctx: ReadCtx, networkId: Id<"networks">, recipientPersonId: Id<"persons">, postId: Id<"posts">): Promise<{ post: Doc<"posts">; group: Doc<"thematicGroups"> } | null> {
   const person = await ctx.db.get(recipientPersonId)
-  if (!person || person.deletionRequestedAt !== undefined || !(await isActiveMember(ctx, networkId, recipientPersonId))) return false
-  return (await announcedPostFor(ctx, networkId, recipientPersonId, postId)) !== null
+  if (!person || person.deletionRequestedAt !== undefined || !(await isActiveMember(ctx, networkId, recipientPersonId))) return null
+  return await announcedPostFor(ctx, networkId, recipientPersonId, postId)
 }
 
-/** La même relecture pour une ligne déjà écrite (cloche, transport, ouverture d'un avis poussé). */
+/** La ligne de sourdine de CETTE personne pour CETTE association, dans ce réseau ; `null` sans sourdine. */
+async function announcementMuteOf(ctx: ReadCtx, networkId: Id<"networks">, personId: Id<"persons">, pageId: Id<"pages">): Promise<Doc<"associationAnnouncementMutes"> | null> {
+  return await ctx.db
+    .query("associationAnnouncementMutes")
+    .withIndex("by_network_and_person_and_page", (q) => q.eq("networkId", networkId).eq("personId", personId).eq("pageId", pageId))
+    .unique()
+}
+
+/**
+ * L'avis `association_announcement` s'écrit-il pour ce destinataire ? (porte d'écriture) — l'annonce
+ * se lit pour lui ET il n'a pas coupé les annonces de cette association (NP-14).
+ */
+export async function associationAnnouncementAdmitted(ctx: ReadCtx, networkId: Id<"networks">, recipientPersonId: Id<"persons">, postId: Id<"posts">): Promise<boolean> {
+  const found = await announcementReadableFor(ctx, networkId, recipientPersonId, postId)
+  if (found === null || found.group.associationPageId === undefined) return false
+  return (await announcementMuteOf(ctx, networkId, recipientPersonId, found.group.associationPageId)) === null
+}
+
+/**
+ * La relecture d'une ligne déjà écrite (cloche, transport, ouverture d'un avis poussé). La sourdine
+ * n'y entre pas : elle arrête les annonces à venir, elle ne retire pas celles déjà reçues.
+ */
 export async function associationAnnouncementVisible(ctx: ReadCtx, row: Doc<"notifications">): Promise<boolean> {
   return row.kind === "association_announcement" && row.actorPersonId === undefined && row.subjectPostId !== undefined
-    && (await associationAnnouncementAdmitted(ctx, row.networkId, row.recipientPersonId, row.subjectPostId))
+    && (await announcementReadableFor(ctx, row.networkId, row.recipientPersonId, row.subjectPostId)) !== null
 }
 
 /** Le groupe et la page de l'association d'une annonce encore lisible par son destinataire ; `null` sinon. */
@@ -167,3 +196,97 @@ export async function associationAnnouncementView(ctx: Pick<QueryCtx, "db" | "st
   const place = await announcementPlace(ctx, row)
   return place ? { target: { kind: "thematicGroup", groupId: place.group._id }, page: await pageCardOf(ctx, place.page) } : null
 }
+
+// ═══════════════════════════════════════════════════════════════
+// Sourdine par association (AS-09 suite, NP-14 du plan 13)
+// ═══════════════════════════════════════════════════════════════
+
+/** Mes associations en sourdine, par fenêtre. */
+const MUTES_PAGE_MAX = 50
+const MUTES_PAGE_BYTES = 256 * 1024
+
+/**
+ * La sourdine des annonces de l'association de CE groupe, pour le lecteur : `canMute` quand il est
+ * adhérent vivant d'un groupe d'association actif (celui que les annonces préviennent), `muted` quand
+ * il a coupé les annonces de cette association. Groupe hors réseau ou sans association lisible :
+ * `{ canMute: false, muted: false }` (refus indistinct, rien n'est révélé).
+ */
+export const announcementMute = networkQuery({
+  feature: "groupsAndEvents",
+  minStatus: "en_attente",
+  args: { groupId: v.id("thematicGroups") },
+  returns: v.object({ canMute: v.boolean(), muted: v.boolean() }),
+  handler: async (ctx, { groupId }) => {
+    assertDiasporaNetwork(ctx.network)
+    const none = { canMute: false, muted: false }
+    const group = await ctx.db.get(groupId)
+    if (!group || group.networkId !== ctx.networkId || group.associationPageId === undefined) return none
+    const page = await associationGroupPageOrNull(ctx, ctx.networkId, group.associationPageId, ctx.person._id)
+    if (!page) return none
+    const muted = (await announcementMuteOf(ctx, ctx.networkId, ctx.person._id, page._id)) !== null
+    const member = isActiveThematicGroup(group) && (await liveThematicGroupMembership(ctx, group._id, ctx.person._id)) !== null
+    return { canMute: member, muted }
+  },
+})
+
+/**
+ * Couper (`muted: true`) ou rétablir (`muted: false`) les annonces d'UNE association, pour soi.
+ * Couper exige une page d'association lisible d'ici ; rétablir est toujours possible (même si
+ * l'association n'est plus lisible). Idempotent ; écriture bornée : adhésion au réseau
+ * (constructeur), débit des réglages d'avis de la personne, puis la page.
+ */
+export const setAnnouncementMute = networkMutation({
+  feature: "groupsAndEvents",
+  minStatus: "en_attente",
+  args: { pageId: v.id("pages"), muted: v.boolean() },
+  returns: v.object({ muted: v.boolean() }),
+  handler: async (ctx, { pageId, muted }) => {
+    assertDiasporaNetwork(ctx.network)
+    await enforceRateLimit(ctx, "notification.settings", ctx.person._id)
+    const existing = await announcementMuteOf(ctx, ctx.networkId, ctx.person._id, pageId)
+    if (!muted) {
+      if (existing) await ctx.db.delete(existing._id)
+      return { muted: false }
+    }
+    const page = await associationGroupPageOrNull(ctx, ctx.networkId, pageId, ctx.person._id)
+    if (!page) return notFound()
+    if (!existing) await ctx.db.insert("associationAnnouncementMutes", { networkId: ctx.networkId, personId: ctx.person._id, pageId: page._id, createdAt: Date.now() })
+    return { muted: true }
+  },
+})
+
+const announcementMuteRowValidator = v.object({
+  pageId: v.id("pages"),
+  mutedAt: v.number(),
+  /** La carte PUBLIQUE de l'association, relue pour le lecteur ; `null` quand elle ne se lit plus d'ici. */
+  page: v.union(pageCardValidator, v.null()),
+})
+
+/**
+ * Mes associations en sourdine (ligne des réglages des avis), les plus récentes d'abord, par
+ * fenêtre bornée. Une association qui ne se lit plus garde sa ligne (`page: null`) : elle se rétablit.
+ */
+export const myAnnouncementMutes = networkQuery({
+  feature: "groupsAndEvents",
+  minStatus: "en_attente",
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(announcementMuteRowValidator),
+  handler: async (ctx, { paginationOpts }) => {
+    assertDiasporaNetwork(ctx.network)
+    const result = await ctx.db
+      .query("associationAnnouncementMutes")
+      .withIndex("by_network_and_person_and_createdAt", (q) => q.eq("networkId", ctx.networkId).eq("personId", ctx.person._id))
+      .order("desc")
+      .paginate({
+        ...paginationOpts,
+        numItems: Math.min(Math.max(Math.trunc(paginationOpts.numItems), 1), MUTES_PAGE_MAX),
+        maximumBytesRead: Math.min(paginationOpts.maximumBytesRead ?? MUTES_PAGE_BYTES, MUTES_PAGE_BYTES),
+      })
+    const page: (typeof announcementMuteRowValidator.type)[] = []
+    for (const row of result.page) {
+      const readable = await associationGroupPageOrNull(ctx, ctx.networkId, row.pageId, ctx.person._id)
+      page.push({ pageId: row.pageId, mutedAt: row.createdAt, page: readable ? await pageCardOf(ctx, readable) : null })
+    }
+    return { ...result, page }
+  },
+})
