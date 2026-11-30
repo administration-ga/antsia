@@ -199,6 +199,7 @@ function event(eventId: string, title: string, over: Partial<EvenementListItem> 
       headline: null,
       avatarUrl: null,
       source: "published",
+      badges: [],
     },
     participantCount: 2,
     acceptedCount: 1,

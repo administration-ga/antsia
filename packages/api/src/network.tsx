@@ -192,6 +192,15 @@ export type EnginePostArticleRenderer = ComponentType<{ networkId: Id<"networks"
 /** SU01h : avis ordonnés par le juge (correctif, étiquette d'origine) au-dessus du contenu ; absent, rien n'est rendu. */
 export type EnginePostNoticeRenderer = ComponentType<{ networkId: Id<"networks">; postId: Id<"posts"> }>
 
+/**
+ * IM-09 : l'EMPLACEMENT d'en-tête d'une conversation à deux, rempli par l'application (DIASPORA.GA :
+ * l'étiquette du pays du correspondant, lue par son port sous la visibilité par champ de sa facette).
+ * Le correspondant est désigné par son identifiant PUBLIC (profil publié seulement). Le rendu se pose
+ * DANS le bouton d'identité de l'en-tête : une présentation seule, sans élément interactif, et rien
+ * (`null`) quand il n'y a rien à dire. Absent, rien n'est rendu (antsia.ga).
+ */
+export type EngineConversationCounterpartRenderer = ComponentType<{ networkId: Id<"networks">; handle: string }>
+
 export interface NetworkContextValue {
   networkId: Id<"networks">
   /** Identifiant lisible du réseau (`antsia`, `diaspora`…). */
@@ -238,6 +247,8 @@ export interface NetworkContextValue {
   PostOfferRenderer?: EnginePostOfferRenderer
   PostArticleRenderer?: EnginePostArticleRenderer
   PostNoticeRenderer?: EnginePostNoticeRenderer
+  /** IM-09 : l'emplacement d'en-tête d'une conversation à deux ; absent, rien n'est rendu. */
+  ConversationCounterpartRenderer?: EngineConversationCounterpartRenderer
   /** Contrat d'`OrgProvider` lu par les surfaces du socle : toujours l'espace personnel. */
   personalMode: true
   personalSpaceIsElsewhere: false
@@ -355,6 +366,8 @@ export function NetworkProvider(props: {
   PostOfferRenderer?: EnginePostOfferRenderer
   PostArticleRenderer?: EnginePostArticleRenderer
   PostNoticeRenderer?: EnginePostNoticeRenderer
+  /** IM-09 : l'emplacement d'en-tête d'une conversation à deux (le pays du correspondant chez DIASPORA.GA). */
+  ConversationCounterpartRenderer?: EngineConversationCounterpartRenderer
   children: ReactNode
 }) {
   const storageNamespace = props.storageNamespace ?? ""
@@ -404,6 +417,7 @@ export function NetworkProvider(props: {
     PostOfferRenderer: props.PostOfferRenderer,
     PostArticleRenderer: props.PostArticleRenderer,
     PostNoticeRenderer: props.PostNoticeRenderer,
+    ConversationCounterpartRenderer: props.ConversationCounterpartRenderer,
     personalMode: true,
     personalSpaceIsElsewhere: false,
     activeOrgId: null,

@@ -1,5 +1,5 @@
 // @vitest-environment edge-runtime
-// Dupliqué de socle/convex/modules/reseauPersonnel/messagerie.test.ts (avec socle/convex/modules/messagerieScope/{threads,transfert}.test.ts et socle/convex/tests/{chatsMessagerie,chatsP2P,chatsPinning,chatsAttachmentsAdoption}.test.ts) @ ad2e7fdc2 — adaptations : personnes et réseaux (graine des fondations) ; codes et règles au lieu des libellés ; fils de poste, Standard, iAsted, ressortissants, coffre et appels (→ module des appels) retirés ; le cloisonnement poste / personnel réécrit ENTRE RÉSEAUX ; un poids déclaré qui ment est refusé (le socle l'écrasait) ; tests neufs : le blocage déplace la pastille à l'écriture (D38), contenu retiré absent (D37), saisie lue à l'instant fourni (D16), nom tu après une demande d'effacement, une paire a un fil par réseau.
+// Dupliqué de socle/convex/modules/reseauPersonnel/messagerie.test.ts (avec socle/convex/modules/messagerieScope/{threads,transfert}.test.ts et socle/convex/tests/{chatsMessagerie,chatsP2P,chatsPinning,chatsAttachmentsAdoption}.test.ts) @ ad2e7fdc2 — adaptations : personnes et réseaux (graine des fondations) ; codes et règles au lieu des libellés ; fils de poste, Standard, iAsted, ressortissants, coffre et appels (→ module des appels) retirés ; le cloisonnement poste / personnel réécrit ENTRE RÉSEAUX ; un poids déclaré qui ment est refusé (le socle l'écrasait) ; tests neufs : le blocage déplace la pastille à l'écriture (D38), contenu retiré absent (D37), saisie lue à l'instant fourni (D16), nom tu après une demande d'effacement, une paire a un fil par réseau. ; IM-09 : l'étiquette du correspondant porte ses badges (`[]` sans profil publié).
 import { MESSAGE_EDIT_WINDOW_MS } from "@antsia/social-contracts/messaging"
 import { engineErrorCode, engineErrorRule } from "@antsia/social-contracts/errors"
 import type { PaginationResult } from "convex/server"
@@ -242,9 +242,9 @@ describe("la boîte — projection et pages", () => {
         "unreadCount",
       ].sort(),
     )
-    expect(row!.counterpart).toEqual({ personId: bob.personId, displayName: "bob", handle: "bob", headline: null, avatarUrl: null, source: "published" })
+    expect(row!.counterpart).toEqual({ personId: bob.personId, displayName: "bob", handle: "bob", headline: null, avatarUrl: null, source: "published", badges: ["community"] })
     await bob.as.mutation(api.modules.people.profile.withdrawMyProfile, {})
-    expect((await inbox(root, alice))[0]!.counterpart).toEqual({ personId: bob.personId, displayName: "bob", handle: null, headline: null, avatarUrl: null, source: "account" })
+    expect((await inbox(root, alice))[0]!.counterpart).toEqual({ personId: bob.personId, displayName: "bob", handle: null, headline: null, avatarUrl: null, source: "account", badges: [] })
     const [message] = await history(root, alice, row!.threadId)
     expect(message!.sender).toMatchObject({ displayName: "bob", source: "account" })
     await t.run(async (ctx) => ctx.db.patch(bob.personId, { deletionRequestedAt: T0 }))

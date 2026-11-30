@@ -58,7 +58,7 @@ function personal(id: string, startAt = NOW + 3_600_000): AgendaRow {
   const event: EvenementListItem = {
     eventId: id as Id<"events">, title: id, description: null, location: null, startAt, endAt: startAt + 3_600_000,
     timeZone: "UTC", status: "scheduled", cancelledAt: null, isOrganizer: true, myParticipation: null,
-    organizer: { personId: "person" as Id<"persons">, displayName: "Awa NDONG", handle: "awa", headline: null, avatarUrl: null, source: "published" },
+    organizer: { personId: "person" as Id<"persons">, displayName: "Awa NDONG", handle: "awa", headline: null, avatarUrl: null, source: "published", badges: [] },
     participantCount: 0, acceptedCount: 0, announcePostId: null, createdAt: NOW,
   }
   return { kind: "personal", event }

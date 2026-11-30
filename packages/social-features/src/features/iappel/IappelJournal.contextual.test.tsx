@@ -22,7 +22,7 @@ import { callEndActions } from "./call-end-actions"
 import { journalEntryOf, type CallHistoryRow } from "./call-journal"
 import { IappelJournal } from "./IappelJournal"
 
-const AWA: CounterpartLabel = { displayName: "Awa", handle: "awa", headline: null, avatarUrl: null, source: "published" }
+const AWA: CounterpartLabel = { displayName: "Awa", handle: "awa", headline: null, avatarUrl: null, source: "published", badges: [] }
 
 function contextualRow(over: Partial<CallHistoryRow> = {}): CallHistoryRow {
   return {

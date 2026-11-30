@@ -50,8 +50,8 @@ vi.mock("sonner", () => ({ toast: { success: state.toastSuccess, error: state.to
 import { renderWithEngine, TEST_NETWORK_ID } from "../../tests/engine-wrapper"
 import { IappelJournal } from "./IappelJournal"
 
-const AWA: CounterpartLabel = { displayName: "Awa", handle: "awa", headline: null, avatarUrl: null, source: "published" }
-const BRICE: CounterpartLabel = { displayName: "Brice", handle: "brice", headline: null, avatarUrl: null, source: "published" }
+const AWA: CounterpartLabel = { displayName: "Awa", handle: "awa", headline: null, avatarUrl: null, source: "published", badges: [] }
+const BRICE: CounterpartLabel = { displayName: "Brice", handle: "brice", headline: null, avatarUrl: null, source: "published", badges: [] }
 
 function voicemail(over: Record<string, unknown> = {}) {
 	return {
