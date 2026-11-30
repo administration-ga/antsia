@@ -69,6 +69,19 @@ export async function readerMarks(ctx: ReadCtx, networkId: Id<"networks">, perso
   return { bookmarked: new Set(bookmarks.map((row) => row.postId)), notifying: new Set(notifies.map((row) => row.postId)) }
 }
 
+/**
+ * Les marques du lecteur sur UNE publication (l'épingle d'un groupe, antsia#182) : masquée ou non,
+ * et les marques du DTO du fil (signet, suivi), par trois lectures d'index au lieu des listes d'une page.
+ */
+export async function readerMarksForPost(ctx: ReadCtx, networkId: Id<"networks">, personId: Id<"persons">, postId: Id<"posts">): Promise<{ hidden: boolean; marks: { bookmarked: Set<string>; notifying: Set<string> } }> {
+  const [bookmark, hidden, notify] = await Promise.all([
+    findMark(ctx, networkId, personId, "bookmark", postId),
+    findMark(ctx, networkId, personId, "hidden", postId),
+    findMark(ctx, networkId, personId, "notify", postId),
+  ])
+  return { hidden: hidden !== null, marks: { bookmarked: new Set(bookmark ? [postId] : []), notifying: new Set(notify ? [postId] : []) } }
+}
+
 async function findMark(ctx: ReadCtx, networkId: Id<"networks">, personId: Id<"persons">, kind: PostMarkKind, postId: Id<"posts">) {
   return await ctx.db
     .query("postMarks")
