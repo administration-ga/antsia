@@ -63,7 +63,7 @@ export function subjectOf(ref: NotificationSubjectRef | undefined): Notification
   if ("page" in ref) return { kind: "page", id: ref.page }
   if ("pageClaim" in ref) return { kind: "pageClaim", id: ref.pageClaim }
   // Sujets de la tranche `diaspora` : aucune forme générique au domaine commun ; la cloche les projette à part (`serviceNotice`).
-  if ("serviceRequest" in ref || "associationMembership" in ref || "serviceReview" in ref) return null
+  if ("serviceRequest" in ref || "associationMembership" in ref || "serviceReview" in ref || "pageContact" in ref) return null
   // Vie communautaire `diaspora` : projetée à part par la cloche (`communityNotice`).
   if ("aidQuestion" in ref || "aidAnswer" in ref || "aidMission" in ref || "mentoringRequest" in ref || "jobApplication" in ref || "kitResource" in ref) return null
   // P14B : sujets commerce (demande privée P14, candidature P15) — la destination TYPÉE est rendue à part (`targets.ts`).
@@ -91,6 +91,7 @@ function subjectColumns(ref: NotificationSubjectRef | undefined): Partial<Doc<"n
   if ("serviceRequest" in ref) return { subjectServiceRequestId: ref.serviceRequest }
   if ("associationMembership" in ref) return { subjectAssociationMembershipId: ref.associationMembership }
   if ("serviceReview" in ref) return { subjectServiceReviewId: ref.serviceReview }
+  if ("pageContact" in ref) return { subjectPageContactId: ref.pageContact }
   if ("aidQuestion" in ref) return { subjectAidQuestionId: ref.aidQuestion }
   if ("aidAnswer" in ref) return { subjectAidAnswerId: ref.aidAnswer }
   if ("aidMission" in ref) return { subjectAidMissionId: ref.aidMission }
@@ -122,6 +123,7 @@ export function subjectRefOf(row: Doc<"notifications">): NotificationSubjectRef 
   if (row.subjectServiceRequestId) return { serviceRequest: row.subjectServiceRequestId }
   if (row.subjectAssociationMembershipId) return { associationMembership: row.subjectAssociationMembershipId }
   if (row.subjectServiceReviewId) return { serviceReview: row.subjectServiceReviewId }
+  if (row.subjectPageContactId) return { pageContact: row.subjectPageContactId }
   if (row.subjectAidQuestionId) return { aidQuestion: row.subjectAidQuestionId }
   if (row.subjectAidAnswerId) return { aidAnswer: row.subjectAidAnswerId }
   if (row.subjectAidMissionId) return { aidMission: row.subjectAidMissionId }
@@ -190,7 +192,8 @@ export async function notifyPerson(ctx: Pick<MutationCtx, "db"> & Partial<Pick<M
   const roleChangedPage = input.kind === "page_role_changed" && input.subject && "page" in input.subject ? input.subject.page : null
   if (input.kind === "page_role_changed" && (roleChangedPage === null || input.sourcePersonId === input.recipientPersonId || !(await pageRoleNoticeAdmitted(ctx, input.networkId, input.recipientPersonId, roleChangedPage)))) return null
   // AS-09 (antsia#179) : l'annonce d'une association — avis du système (aucun acteur), sujet = la publication
-  // du groupe, et seulement pour un adhérent vivant du groupe qui la lit encore et n'en est pas l'auteur.
+  // du groupe, et seulement pour un adhérent vivant du groupe qui la lit encore, n'en est pas l'auteur et
+  // n'a pas coupé les annonces de cette association (NP-14 : sourdine par association).
   if (input.kind === "association_announcement" && (input.actorPersonId !== undefined || !input.subject || !("post" in input.subject) || !(await associationAnnouncementAdmitted(ctx, input.networkId, input.recipientPersonId, input.subject.post)))) return null
   // IC-09 : un message à deux — l'expéditeur est l'acteur, aucun sujet (la paire désigne le fil),
   // et le fil de la paire se lit encore pour le destinataire (actif, sans blocage).

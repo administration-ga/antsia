@@ -198,7 +198,8 @@ async function targetPreview(ctx: QueryCtx, networkId: Id<"networks">, target: M
     case "diasporaKitResource":
     case "diasporaJobOffer":
     case "diasporaTalentProfile":
-    case "diasporaJobApplication": {
+    case "diasporaJobApplication":
+    case "diasporaPageContact": {
       const extract = await diasporaModerationExcerpt(ctx, networkId, target)
       return extract ? { ...empty, available: true, title: extract.title, body: extract.body } : empty
     }

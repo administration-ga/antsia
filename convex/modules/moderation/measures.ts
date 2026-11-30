@@ -83,6 +83,7 @@ const OWNER_FIELDS: Partial<Record<ModerationSurface, string>> = {
   contextualMessage: "authorPersonId", professionalProfile: "personId", professionalCollaboration: "fromPersonId", serviceReview: "authorPersonId",
   diasporaAidQuestion: "authorPersonId", diasporaAidAnswer: "authorPersonId", diasporaMentorProfile: "personId", diasporaMentoringRequest: "menteePersonId",
   diasporaKitResource: "authorPersonId", diasporaTalentProfile: "personId", diasporaJobApplication: "candidatePersonId",
+  diasporaPageContact: "requesterPersonId",
 }
 
 function isContentTarget(target: JudicialTarget): target is ContentTarget {

@@ -51,8 +51,8 @@ export type NotificationOpenTargetKind = (typeof NOTIFICATION_OPEN_TARGET_KINDS)
 export const DIASPORA_NOTICE_AUDIENCES = ["requester", "provider", "responsible", "member"] as const
 export type DiasporaNoticeAudience = (typeof DIASPORA_NOTICE_AUDIENCES)[number]
 
-/** Natures de sujet d'un avis de mise en relation DIASPORA.GA (colonnes `subject…Id` de la cloche). */
-export const DIASPORA_NOTICE_SUBJECT_KINDS = ["serviceRequest", "associationMembership", "serviceReview"] as const
+/** Natures de sujet d'un avis de mise en relation DIASPORA.GA (colonnes `subject…Id` de la cloche ; `pageContact` : IM-06 suite). */
+export const DIASPORA_NOTICE_SUBJECT_KINDS = ["serviceRequest", "associationMembership", "serviceReview", "pageContact"] as const
 export type DiasporaNoticeSubjectKind = (typeof DIASPORA_NOTICE_SUBJECT_KINDS)[number]
 
 /** Publics d'un avis communautaire DIASPORA.GA (`COMMUNITY_NOTICE_AUDIENCES` de la tranche, recopiés à l'identique). */

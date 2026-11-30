@@ -144,6 +144,11 @@ export async function moderationTargetFacts(ctx: ReadCtx, networkId: Id<"network
       const zone = offer && offer.networkId === networkId ? moderationCountryCode(offer.country) : null
       return { country: zone ?? page.country, pageIds: page.pageIds }
     }
+    // IM-06 suite : la prise de contact porte le pays et la page à qui l'on écrit, jamais celui du demandeur.
+    case "diasporaPageContact": {
+      const contact = await ctx.db.get(target.id)
+      return contact && contact.networkId === networkId ? await pageFacts(ctx, networkId, contact.pageId) : NO_FACTS
+    }
     // MC-01 : le pays du groupe, sinon celui de sa page d'association (groupe d'adhérents), dont les
     // signataires parlent pour lui ; jamais le pays d'un membre ni celui de son propriétaire.
     case "thematicGroup": {
@@ -271,6 +276,10 @@ export function moderationTargetOf(ctx: ReadCtx, kind: ModerationSurface, id: st
     case "diasporaJobApplication": {
       const typed = ctx.db.normalizeId("jobApplications", id)
       return typed === null ? null : { kind: "diasporaJobApplication" as const, id: typed }
+    }
+    case "diasporaPageContact": {
+      const typed = ctx.db.normalizeId("pageContacts", id)
+      return typed === null ? null : { kind: "diasporaPageContact" as const, id: typed }
     }
     // Une nature ajoutée au moteur sans cas ici reste hors du guichet, jamais mal typée.
     default:

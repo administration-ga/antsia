@@ -26,6 +26,7 @@ import { v } from "convex/values"
 
 import { literals } from "../../lib/validators"
 import { associationsTables } from "./associationsTables"
+import { associationAnnouncementMutesTables } from "./associationAnnouncementMutesTables"
 import { serviceRequestsTables } from "./serviceRequestsTables"
 import { pageContactsTables } from "./pageContactsTables"
 import { serviceReviewsTables } from "./serviceReviewsTables"
@@ -183,6 +184,8 @@ export const diasporaTables = {
   ...serviceRequestsTables,
   ...pageContactsTables,
   ...associationsTables,
+  // AS-09 suite (NP-14) : la sourdine des annonces d'une association, par personne et par page.
+  ...associationAnnouncementMutesTables,
   ...serviceReviewsTables,
   ...mutualAidTables,
   ...arrivalKitTables,

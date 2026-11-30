@@ -6,7 +6,9 @@
  * propose, décline, annule ou constate ; l'une ou l'autre partie, qu'un nouvel horaire est
  * proposé pour le rendez-vous, puis le proposant, qu'il est accepté (SV-03) ; une
  * association, qu'on veut la rejoindre ; une personne, ce que les responsables ont décidé ;
- * l'auteur d'un avis, que la page lui a répondu.
+ * l'auteur d'un avis, que la page lui a répondu. IM-06 suite (30/11/2026) : l'équipe vivante
+ * d'une page, qu'une prise de contact lui arrive ; le demandeur, que l'équipe l'a acceptée ou
+ * déclinée — ni motif, ni message, ni nom de signataire dans l'avis.
  *
  * - Écriture par la porte unique (`notifyPerson`), dans la transaction du geste et JUSTE
  *   APRÈS son écriture : un geste refusé n'émet rien. Ce module n'écrit jamais lui-même
@@ -65,6 +67,7 @@ export type ServiceNoticeSubject =
   | { serviceRequest: Id<"serviceRequests"> }
   | { associationMembership: Id<"associationMemberships"> }
   | { serviceReview: Id<"serviceReviews"> }
+  | { pageContact: Id<"pageContacts"> }
 
 // ═══════════════════════════════════════════════════════════════
 // Règles : quel état écrit chaque genre annonce, et qui peut le lire
@@ -81,6 +84,8 @@ type NoticeRule =
   }
   | { readonly family: "membership"; readonly status: Doc<"associationMemberships">["status"]; readonly audience: "responsible" | "member" }
   | { readonly family: "review" }
+  /** IM-06 suite : une prise de contact avec une page — l'équipe vivante, ou le demandeur. */
+  | { readonly family: "pageContact"; readonly status: Doc<"pageContacts">["status"]; readonly audience: "requester" | "provider" }
 
 /** Chaque genre de la tranche a SA règle : un genre ajouté sans elle ne compile pas. */
 const NOTICE_RULES: Readonly<Record<DiasporaServiceNotificationKind, NoticeRule>> = {
@@ -102,16 +107,21 @@ const NOTICE_RULES: Readonly<Record<DiasporaServiceNotificationKind, NoticeRule>
   association_membership_declined: { family: "membership", status: "rejected", audience: "member" },
   association_membership_removed: { family: "membership", status: "removed", audience: "member" },
   service_review_replied: { family: "review" },
+  page_contact_received: { family: "pageContact", status: "requested", audience: "provider" },
+  page_contact_accepted: { family: "pageContact", status: "accepted", audience: "requester" },
+  page_contact_declined: { family: "pageContact", status: "declined", audience: "requester" },
 }
 
 type RequestRule = Extract<NoticeRule, { family: "request" }>
 type MembershipRule = Extract<NoticeRule, { family: "membership" }>
+type PageContactRule = Extract<NoticeRule, { family: "pageContact" }>
 
 /** Les références d'un sujet, depuis l'émetteur ou depuis la ligne stockée. */
 type SubjectIds = {
   readonly requestId?: Id<"serviceRequests"> | undefined
   readonly membershipId?: Id<"associationMemberships"> | undefined
   readonly reviewId?: Id<"serviceReviews"> | undefined
+  readonly contactId?: Id<"pageContacts"> | undefined
 }
 
 /** Ce qu'un avis désigne pour CE destinataire, relu maintenant. */
@@ -132,11 +142,12 @@ function idsOfSubject(subject: NotificationSubjectRef | undefined): SubjectIds |
   if ("serviceRequest" in subject) return { requestId: subject.serviceRequest }
   if ("associationMembership" in subject) return { membershipId: subject.associationMembership }
   if ("serviceReview" in subject) return { reviewId: subject.serviceReview }
+  if ("pageContact" in subject) return { contactId: subject.pageContact }
   return null
 }
 
 function idsOfRow(row: Doc<"notifications">): SubjectIds {
-  return { requestId: row.subjectServiceRequestId, membershipId: row.subjectAssociationMembershipId, reviewId: row.subjectServiceReviewId }
+  return { requestId: row.subjectServiceRequestId, membershipId: row.subjectAssociationMembershipId, reviewId: row.subjectServiceReviewId, contactId: row.subjectPageContactId }
 }
 
 /** L'adresse d'une page lisible d'ici pour ce lecteur, ou `null` : jamais un lien vers une page retirée. */
@@ -210,6 +221,25 @@ async function reviewReplyTarget(ctx: ReadCtx, network: Doc<"networks">, recipie
 }
 
 /**
+ * IM-06 suite — une prise de contact avec une page : le DEMANDEUR (acceptation, refus), ou un
+ * signataire VIVANT de la page (arrivée) — mêmes gardes que les gestes de la prise de contact, jamais
+ * le demandeur lui-même côté équipe. La clé porte l'état écrit : une transition ne s'annonce qu'une fois.
+ */
+async function pageContactTarget(ctx: ReadCtx, network: Doc<"networks">, recipientPersonId: Id<"persons">, rule: PageContactRule, contactId: Id<"pageContacts">): Promise<NoticeTarget | null> {
+  const contact = await ctx.db.get(contactId)
+  if (!contact || contact.networkId !== network._id) return null
+  const reference = `pageContact:${contact._id}:${contact.status}`
+  if (rule.audience === "requester") {
+    if (contact.requesterPersonId !== recipientPersonId) return null
+    return { audience: "requester", requestId: null, pageHandle: await readableHandle(ctx, network, contact.pageId, recipientPersonId), reference, status: contact.status }
+  }
+  if (contact.requesterPersonId === recipientPersonId) return null
+  const page = await ctx.db.get(contact.pageId)
+  if (!page || page.networkId !== network._id || (await liveSignatoryRole(ctx, page, recipientPersonId)) === null) return null
+  return { audience: "provider", requestId: null, pageHandle: await readableHandle(ctx, network, page._id, recipientPersonId), reference, status: contact.status }
+}
+
+/**
  * Ce qu'un avis de la tranche désigne pour son destinataire, ou `null` : réseau DIASPORA.GA
  * actif, personne présente (ni effacée ni en effacement), membre active du réseau, puis
  * les droits propres au sujet.
@@ -228,6 +258,8 @@ async function noticeTarget(ctx: ReadCtx, networkId: Id<"networks">, recipientPe
       return ids.membershipId ? await membershipTarget(ctx, network, recipientPersonId, rule, ids.membershipId) : null
     case "review":
       return ids.reviewId ? await reviewReplyTarget(ctx, network, recipientPersonId, ids.reviewId) : null
+    case "pageContact":
+      return ids.contactId ? await pageContactTarget(ctx, network, recipientPersonId, rule, ids.contactId) : null
   }
 }
 
@@ -465,5 +497,29 @@ export async function noticeServiceReviewReplied(ctx: MutationCtx, reviewId: Id<
   await notice(ctx, {
     networkId: review.networkId, recipientPersonId: review.authorPersonId, kind: "service_review_replied",
     subject: { serviceReview: review._id }, sourcePersonId: signatoryPersonId,
+  })
+}
+
+/** IM-06 suite — après l'envoi d'une prise de contact (`createPageContact`) : l'équipe vivante de la page. */
+export async function noticePageContactRequested(ctx: MutationCtx, contactId: Id<"pageContacts">): Promise<void> {
+  const contact = await ctx.db.get(contactId)
+  if (!contact || contact.status !== "requested") return
+  await noticeTeam(ctx, {
+    networkId: contact.networkId, pageId: contact.pageId, kind: "page_contact_received",
+    subject: { pageContact: contact._id }, sourcePersonId: contact.requesterPersonId,
+  })
+}
+
+/**
+ * IM-06 suite — après la réponse de l'équipe (acceptation, refus) : le demandeur, une seule fois par
+ * transition, sans nom de signataire ni motif (le motif fermé se lit sur la fiche, sous sa garde).
+ */
+export async function noticePageContactAnswered(ctx: MutationCtx, contactId: Id<"pageContacts">, signatoryPersonId: Id<"persons">): Promise<void> {
+  const contact = await ctx.db.get(contactId)
+  if (!contact || (contact.status !== "accepted" && contact.status !== "declined")) return
+  await notice(ctx, {
+    networkId: contact.networkId, recipientPersonId: contact.requesterPersonId,
+    kind: contact.status === "accepted" ? "page_contact_accepted" : "page_contact_declined",
+    subject: { pageContact: contact._id }, sourcePersonId: signatoryPersonId,
   })
 }
