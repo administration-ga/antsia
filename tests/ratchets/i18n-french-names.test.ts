@@ -24,10 +24,14 @@ import { listFiles, readRepoFile } from "./lib/source-files"
 
 type Phrase = { file: string; key: string; text: string }
 
-/** La langue d'un fichier de textes, ou `null` : `…/i18n/locales/fr/x.json`, `…/i18n/x.fr.json`, `…/i18n/fr.json`. */
+/**
+ * La langue d'un fichier de textes, ou `null` : `…/i18n/locales/fr/x.json`, `…/i18n/x.fr.json`,
+ * `…/i18n/fr.json`, et les surcharges des phrases du moteur par une application
+ * (`…/i18n/overrides/fr.json`, `…/i18n/overrides/u03-fr.json`).
+ */
 function localeOf(file: string): "fr" | "en" | null {
-  const match = /\/i18n\/(?:locales\/(fr|en)\/[^/]+|(?:[^/]+\.)?(fr|en))\.json$/u.exec(file)
-  const locale = match?.[1] ?? match?.[2]
+  const match = /\/i18n\/(?:locales\/(fr|en)\/[^/]+|(?:[^/]+\.)?(fr|en)|overrides\/(?:[^/]+-)?(fr|en))\.json$/u.exec(file)
+  const locale = match?.[1] ?? match?.[2] ?? match?.[3]
   return locale === "fr" || locale === "en" ? locale : null
 }
 
@@ -82,6 +86,11 @@ describe("i18n-french-names — élision devant un nom et rôles sans genre supp
   const en = phrases("en")
 
   it("lit les textes du moteur et de ses applications, dans les deux langues", () => {
+    // Les surcharges d'antsia.ga comprises : elles réécrivent des phrases du moteur (recette de la vérification du 30/11).
+    expect(fr.some(({ file }) => file.includes("/i18n/overrides/"))).toBe(true)
+    expect(localeOf("apps/x/src/i18n/overrides/u03-fr.json")).toBe("fr")
+    expect(localeOf("apps/x/src/i18n/overrides/en.json")).toBe("en")
+    expect(localeOf("apps/x/src/i18n/resources.json")).toBeNull()
     expect(fr.length).toBeGreaterThan(1000)
     expect(en.length).toBeGreaterThan(1000)
     expect(new Set(fr.map((phrase) => phrase.file.split("/")[1])).size).toBeGreaterThan(3)
