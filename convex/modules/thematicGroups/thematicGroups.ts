@@ -26,6 +26,7 @@ import {
   isThematicGroupModerator,
   nextThematicGroupRulesVersion,
   type ThematicGroupRole,
+  thematicGroupCreateMinStatus,
   thematicGroupRulesVersionInForce,
 } from "@antsia/social-domain/thematicGroups"
 import { assertCountryCode, groupViewingReasonFor } from "@antsia/social-domain/content"
@@ -42,6 +43,7 @@ import { memberHasStatus } from "../../lib/access"
 import { checked, fail, failRule, notFound } from "../../lib/errors"
 import { networkMutation, networkQuery } from "../../lib/functions"
 import { enforceRateLimit } from "../../lib/rateLimit"
+import { activeMembershipStatusValidator } from "../../lib/validators"
 import { createAssociationGroupForPage } from "../diaspora/associationGroups"
 import { purgeStoredFile } from "../files/purge"
 import { acceptedCounterpartIds, blockedCounterpartIds, isBlockedBetween, isConnectedTo } from "../graph/graph"
@@ -167,6 +169,9 @@ export const create = networkMutation({
       .withIndex("by_creator_and_idempotencyKey", (q) => q.eq("createdByPersonId", ctx.person._id).eq("idempotencyKey", args.idempotencyKey))
       .unique()
     if (replay) return replay.networkId === ctx.networkId && replay.associationPageId === undefined ? { groupId: replay._id, created: false } : fail("conflict")
+    // DS-09 (antsia#177) : éligibilité avant le débit — le statut minimal de création propre au réseau
+    // (vérifiée pour DIASPORA.GA au pilote, déclarée ailleurs). L'écran le suit, le serveur le garde.
+    if (!(await memberHasStatus(ctx, ctx.networkId, ctx.person._id, thematicGroupCreateMinStatus(ctx.network.managedBy)))) return fail("statusInsufficient")
     await enforceRateLimit(ctx, "group.create", ctx.person._id)
     const name = checked(() => assertThematicGroupName(args.name))
     const description = checked(() => assertThematicGroupDescription(args.description))
@@ -186,6 +191,22 @@ export const create = networkMutation({
     const membershipId = await ctx.db.insert("thematicGroupMembers", { networkId: ctx.networkId, groupId, personId: ctx.person._id, role: "owner", joinedAt: now })
     await recordGroupMember(ctx, { _id: membershipId, groupId })
     return { groupId, created: true }
+  },
+})
+
+/**
+ * DS-09 (antsia#177) : la règle de création d'un groupe dans ce réseau, pour le lecteur — le statut
+ * minimal propre au réseau, et s'il l'a. L'écran s'y fie pour montrer « Créer un groupe » ou en dire
+ * la raison ; `create` garde la même garde. Le groupe d'adhérents d'une association n'en dépend pas.
+ */
+export const creationPolicy = networkQuery({
+  feature: "groupsAndEvents",
+  minStatus: "en_attente",
+  args: {},
+  returns: v.object({ canCreate: v.boolean(), minStatus: activeMembershipStatusValidator }),
+  handler: async (ctx) => {
+    const minStatus = thematicGroupCreateMinStatus(ctx.network.managedBy)
+    return { canCreate: await memberHasStatus(ctx, ctx.networkId, ctx.person._id, minStatus), minStatus }
   },
 })
 

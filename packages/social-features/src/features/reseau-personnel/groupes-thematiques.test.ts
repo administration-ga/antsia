@@ -21,6 +21,7 @@ import {
   canLeaveGroup,
   canManageGroupRoles,
   canModerateGroup,
+  createGroupEntryFor,
   emptyGroupWallText,
   groupActionErrorText,
   groupInvitesBannerLabel,
@@ -263,5 +264,13 @@ describe("gérer un groupe (PG-02)", () => {
     expect(groupActionErrorText(rule("GROUP_RULES_TOO_LONG", { max: 2000 }), "reseau:groupsPanel.toast.rulesFailed", t)).toBe("Les règles d'un groupe sont limitées à 2000 caractères.")
     expect(groupActionErrorText(rule("GROUP_OWNER_CANNOT_LEAVE"), "reseau:groupsPanel.toast.leaveFailed", t)).toContain("transmet d'abord son rôle")
     expect(t(GROUPS_ERROR_TEXT_KEYS.transfer.title)).toBe("Modérateurs indisponibles")
+  })
+})
+
+describe("entrée « Créer un groupe » selon la règle du réseau (DS-09)", () => {
+  it("absente en chargement, ouverte au statut requis, fermée avec sa raison en dessous", () => {
+    expect(createGroupEntryFor(undefined)).toEqual({ kind: "hidden" })
+    expect(createGroupEntryFor({ canCreate: true, minStatus: "declaree" })).toEqual({ kind: "open" })
+    expect(createGroupEntryFor({ canCreate: false, minStatus: "verifiee" })).toEqual({ kind: "closed", reasonKey: "groupsPanel.create.closed.verifiee" })
   })
 })
