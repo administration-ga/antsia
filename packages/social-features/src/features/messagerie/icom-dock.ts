@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/icom-dock.ts @ ad2e7fdc2 — adaptations : libellés des briques sortis du module — `IcomDockTab` porte des CLÉS qualifiées (`labelKey`, `descriptionKey`, espace `messagerie`) au lieu de phrases ; description des Statuts réécrite (le moteur n'a plus de « surface iCom » des stories) ; doc : renvois au hub `/icom` et à l'annuaire institutionnel de l'espace de poste retirés. ; CH-817 (diverge du socle) : sans appels déclarés par l'application (`useCallsAvailable()`), iAppel n'est plus un onglet (`visibleIcomDockTabs`) et un onglet iAppel demandé retombe sur iChat (`servedIcomDockTab`). ; Messages dans la coque (30/11/2026) : page hébergée par l'application (`hosted`), Relations n'est pas un onglet (`visibleIcomDockTabs`), comme la vue Contacts de la page.
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/icom-dock.ts @ ad2e7fdc2 — adaptations : libellés des briques sortis du module — `IcomDockTab` porte des CLÉS qualifiées (`labelKey`, `descriptionKey`, espace `messagerie`) au lieu de phrases ; description des Statuts réécrite (le moteur n'a plus de « surface iCom » des stories) ; doc : renvois au hub `/icom` et à l'annuaire institutionnel de l'espace de poste retirés. ; CH-817 (diverge du socle) : sans appels déclarés par l'application (`useCallsAvailable()`), iAppel n'est plus un onglet (`visibleIcomDockTabs`) et un onglet iAppel demandé retombe sur iChat (`servedIcomDockTab`). ; Messages dans la coque (30/11/2026) : page hébergée par l'application (`hosted`), Relations n'est pas un onglet (`visibleIcomDockTabs`), comme la vue Contacts de la page. Une seule vue servie sous `hosted` : aucune barre d'onglets (`icomDockTabBarShown`).
 /**
  * iCom — quels onglets, et quand ils se montrent.
  *
@@ -97,6 +97,17 @@ export function visibleIcomDockTabs(options: IcomTabsOptions): readonly IcomDock
       (options.destinations !== true || tab.id !== "actus") &&
       (options.hosted !== true || (tab.id !== "actus" && tab.id !== "icontact")),
   )
+}
+
+/**
+ * La barre des onglets se rend-elle, ses onglets étant ceux de `visibleIcomDockTabs` ?
+ *
+ * Messages hébergé par la coque de l'application (`hosted`) : une seule vue servie (appels fermés,
+ * Discussions seulement) = AUCUNE rangée d'onglets, comme la page Messages. Une rangée d'un seul
+ * onglet ne choisit rien. Hors hébergement, rien ne change (au moins deux onglets y sont servis).
+ */
+export function icomDockTabBarShown(options: IcomTabsOptions): boolean {
+  return options.hosted !== true || visibleIcomDockTabs(options).length > 1
 }
 
 /**

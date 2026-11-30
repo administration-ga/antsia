@@ -11,6 +11,7 @@ import {
   normalizeIcomDockTab,
   servedIcomDockTab,
   visibleIcomDockTabs,
+  icomDockTabBarShown,
 } from "./icom-dock"
 
 const fr = createAppI18n({ locale: "fr", appResources: { fr: {}, en: {} }, defaultNS: "messagerie" })
@@ -125,5 +126,21 @@ describe("dockChevronVisible", () => {
     expect(dockChevronVisible(true, true)).toBe(false)
     expect(dockChevronVisible(false, false)).toBe(false)
     expect(dockChevronVisible(false, true)).toBe(false)
+  })
+})
+
+describe("Messages dans la coque — une seule vue servie, aucune barre d'onglets", () => {
+  it("hébergée, appels fermés : la seule vue des discussions, pas de barre", () => {
+    expect(visibleIcomDockTabs({ callsAvailable: false, destinations: true, hosted: true }).map((tab) => tab.id)).toEqual(["ichat"])
+    expect(icomDockTabBarShown({ callsAvailable: false, destinations: true, hosted: true })).toBe(false)
+  })
+  it("hébergée, appels proposés : deux vues, la barre se rend", () => {
+    expect(icomDockTabBarShown({ callsAvailable: true, destinations: true, hosted: true })).toBe(true)
+  })
+  it("hors hébergement, la barre se rend toujours (antsia.ga, briques ou destinations)", () => {
+    for (const callsAvailable of [true, false]) {
+      expect(icomDockTabBarShown({ callsAvailable })).toBe(true)
+      expect(icomDockTabBarShown({ callsAvailable, destinations: true })).toBe(true)
+    }
   })
 })
