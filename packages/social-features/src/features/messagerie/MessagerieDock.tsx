@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/MessagerieDock.tsx @ ad2e7fdc2 — adaptations : portail détaché re-scopé par la charte DU RÉSEAU (`data-charte` = `useNetwork().charte`) ; stockage par réseau — position flottante sous `icomFloatPlacementStorageKey(storagePrefix)` et `configureDockStorage(storagePrefix)` rappelé au montage (idempotent, la coque l'appelle d'abord) ; réconciliation des brouillons sur les fenêtres de la source personnelle (`SOURCE_AGENT.useThreads` / `useGroupThreads` → `messaging.inbox.paginateMyThreads`, `groups.threads.paginateMyGroupThreads`) au lieu de `listMyThreads` / `listMyGroupThreads`, identifiants `threadId` du moteur ; seuil mobile par `@antsia/ui/overlay` ; libellés des briques lus par leurs clés (`ICOM_DOCK_TABS`) ; toutes les chaînes d'interface traduites (clés `messagerieDock.*`, annonce des non-lus pluralisée) ; hôte d'appel `ICOM_AGENT_CALL_HOST_ID` inchangé (nom et valeur) ; doc : adresses de l'espace agent remplacées par la base injectée de l'application. ; IC-02 : pastille des messages vocaux non écoutés sur la brique des appels (`voicemailTabBadge`, phrase `sr-only`). ; CH-817 (diverge du socle) : barre des briques sortie dans `IcomDockTabBar` ; sans appels proposés (`useCallsAvailable()`), iAppel n'y est pas, un lien vers iAppel ouvre iChat et la messagerie vocale n'est pas lue pour la pastille.
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/MessagerieDock.tsx @ ad2e7fdc2 — adaptations : portail détaché re-scopé par la charte DU RÉSEAU (`data-charte` = `useNetwork().charte`) ; stockage par réseau — position flottante sous `icomFloatPlacementStorageKey(storagePrefix)` et `configureDockStorage(storagePrefix)` rappelé au montage (idempotent, la coque l'appelle d'abord) ; réconciliation des brouillons sur les fenêtres de la source personnelle (`SOURCE_AGENT.useThreads` / `useGroupThreads` → `messaging.inbox.paginateMyThreads`, `groups.threads.paginateMyGroupThreads`) au lieu de `listMyThreads` / `listMyGroupThreads`, identifiants `threadId` du moteur ; seuil mobile par `@antsia/ui/overlay` ; libellés des briques lus par leurs clés (`ICOM_DOCK_TABS`) ; toutes les chaînes d'interface traduites (clés `messagerieDock.*`, annonce des non-lus pluralisée) ; hôte d'appel `ICOM_AGENT_CALL_HOST_ID` inchangé (nom et valeur) ; doc : adresses de l'espace agent remplacées par la base injectée de l'application. ; IC-02 : pastille des messages vocaux non écoutés sur la brique des appels (`voicemailTabBadge`, phrase `sr-only`). ; CH-817 (diverge du socle) : barre des briques sortie dans `IcomDockTabBar` ; sans appels proposés (`useCallsAvailable()`), iAppel n'y est pas, un lien vers iAppel ouvre iChat et la messagerie vocale n'est pas lue pour la pastille. ; Messages dans la coque (30/11/2026) : la carte lit la dérivation de la messagerie (`useMessagesLayout()`) — sous les vues (destinations, ou page hébergée par l'application), elle ne se rend pas sous l'adresse de la messagerie et n'y déclare pas d'hôte d'appel (la page porte le sien) ; hébergée, elle part rétractée quand rien n'est mémorisé (`configureDockStorage(…, { collapsedByDefault })`).
 "use client"
 
 /**
@@ -112,6 +112,7 @@ import {
 import { SOURCE_AGENT } from "./messagerie-source"
 import { MessagerieStyles } from "./messagerie-styles"
 import { TYPING_PING_INTERVAL_MS } from "./messagerie-typing"
+import { useMessagesLayout } from "./use-messages-layout"
 import type { MessagerieNav, MessagerieVariant } from "./messagerie-views"
 
 /**
@@ -150,7 +151,9 @@ const DOCK_NAV: MessagerieNav = Object.freeze({
 
 export function MessagerieDock() {
 	const { t } = useTranslation("messagerie")
-	const { charte, storagePrefix, networkId, personId, navigation, icomPro } = useNetwork()
+	const { charte, storagePrefix, networkId, personId, icomPro } = useNetwork()
+	// Messages en vues (destinations, ou page hébergée par la coque de l'application).
+	const { views, hosted } = useMessagesLayout()
 	const messagesBase = useRoutes().messages()
 	// ⚠️ `null` au rendu serveur ET au premier passage client : on ne rend RIEN
 	// tant que la largeur n'est pas connue. Rendre la carte « par défaut »
@@ -159,7 +162,7 @@ export function MessagerieDock() {
 	const dock = useDockState()
 	const router = useRouter()
 	const pathname = usePathname()
-	const destinations = navigation === "destinations"
+	const destinations = views
 	const messagesDestination = destinations && (pathname === messagesBase || pathname.startsWith(`${messagesBase}/`))
 	// CH-817 : sans appels proposés par l'application, ni brique iAppel ni sa pastille.
 	const callsAvailable = useCallsAvailable()
@@ -179,8 +182,8 @@ export function MessagerieDock() {
 	 * passage client, aucune vue n'a encore lu l'état.
 	 */
 	useEffect(() => {
-		configureDockStorage(storagePrefix)
-	}, [storagePrefix])
+		configureDockStorage(storagePrefix, { collapsedByDefault: hosted })
+	}, [storagePrefix, hosted])
 
 	/**
 	 * Les adresses de la messagerie restent des liens valides au bureau. Leur

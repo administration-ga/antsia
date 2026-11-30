@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/MessagesRoute.tsx @ ad2e7fdc2 — adaptations : seuil mobile par `@antsia/ui/overlay` (`useIsReseauMobile`) ; annonce de chargement traduite (clé `messagesRoute.loading`) ; doc : routes décrites depuis la base injectée de l'application (aucune adresse de l'espace agent), renvoi au chrome de l'espace agent (`personal-chrome.ts`) retiré ; aiguillage inchangé ; CC-5 : conversations contextuelles injectées (`contextual`) — filtre « Mises en relation » transmis aux deux listes, `mise-en-relation/<fil>` rendu en page dans les deux navigations.
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/MessagesRoute.tsx @ ad2e7fdc2 — adaptations : seuil mobile par `@antsia/ui/overlay` (`useIsReseauMobile`) ; annonce de chargement traduite (clé `messagesRoute.loading`) ; doc : routes décrites depuis la base injectée de l'application (aucune adresse de l'espace agent), renvoi au chrome de l'espace agent (`personal-chrome.ts`) retiré ; aiguillage inchangé ; CC-5 : conversations contextuelles injectées (`contextual`) — filtre « Mises en relation » transmis aux deux listes, `mise-en-relation/<fil>` rendu en page dans les deux navigations. ; Messages dans la coque (30/11/2026) : la page en vues (`IcomMessagesPage`) est servie quand `useMessagesLayout().views` — navigation par destinations OU présentation `"workspace"` déclarée par l'application —, la frontière de session de la liste aussi.
 "use client"
 
 /**
@@ -39,16 +39,22 @@ import { IcomMessagesPage, type IcomProInjection } from "./IcomMessagesPage"
 import type { ContextualMessagesInjection } from "./contextual-conversation-model"
 import { parseContextualConversationKey } from "./messagerie-dock"
 import { activateListSession, clearListSession } from "./messagerie-list-state"
+import { useMessagesLayout } from "./use-messages-layout"
 
-/** À monter sous la coque de session, jamais dans une coquille de route. */
+/**
+ * À monter sous la coque de session, jamais dans une coquille de route. Active la mémoire de la
+ * liste (vue, filtre, recherche) quand Messages se lit en vues : navigation par destinations, ou
+ * présentation `"workspace"` déclarée par l'application (Messages dans la coque).
+ */
 export function IcomListSessionBoundary() {
-	const { networkId, personId, navigation } = useNetwork()
+	const { networkId, personId } = useNetwork()
+	const { views } = useMessagesLayout()
 	const owner = JSON.stringify([networkId, personId])
 	useEffect(() => {
-		if (navigation !== "destinations") return
+		if (!views) return
 		activateListSession(owner)
 		return () => clearListSession(owner)
-	}, [owner, navigation])
+	}, [owner, views])
 	return null
 }
 
@@ -74,7 +80,8 @@ export interface MessagesRouteProps {
 export function MessagesRoute({ kind, id, compose, commercial, contextual, pro }: MessagesRouteProps) {
 	const { t } = useTranslation("messagerie")
 	const { mobile: isMobile } = useNetworkNavigationLayout()
-	const { navigation } = useNetwork()
+	// La page en vues : destinations (antsia.ga) ou Messages hébergé par la coque (`"workspace"`).
+	const { views } = useMessagesLayout()
 	const conversationKey =
 		kind === undefined || id === undefined
 			? null
@@ -95,7 +102,7 @@ export function MessagesRoute({ kind, id, compose, commercial, contextual, pro }
 		)
 	}
 
-	if (navigation === "destinations") return <IcomMessagesPage conversationKey={conversationKey} compose={compose} isMobile={isMobile} commercial={commercial} contextual={contextual} pro={pro} />
+	if (views) return <IcomMessagesPage conversationKey={conversationKey} compose={compose} isMobile={isMobile} commercial={commercial} contextual={contextual} pro={pro} />
 	if (kind === "commerce") return null
 	// CC-5 : une conversation contextuelle se rend EN PAGE, au téléphone comme au bureau — le
 	// téléphone iCom détaché (dock personnel) ne porte jamais un fil d'une autre famille.

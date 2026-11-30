@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/icom-dock.ts @ ad2e7fdc2 — adaptations : libellés des briques sortis du module — `IcomDockTab` porte des CLÉS qualifiées (`labelKey`, `descriptionKey`, espace `messagerie`) au lieu de phrases ; description des Statuts réécrite (le moteur n'a plus de « surface iCom » des stories) ; doc : renvois au hub `/icom` et à l'annuaire institutionnel de l'espace de poste retirés. ; CH-817 (diverge du socle) : sans appels déclarés par l'application (`useCallsAvailable()`), iAppel n'est plus un onglet (`visibleIcomDockTabs`) et un onglet iAppel demandé retombe sur iChat (`servedIcomDockTab`).
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/icom-dock.ts @ ad2e7fdc2 — adaptations : libellés des briques sortis du module — `IcomDockTab` porte des CLÉS qualifiées (`labelKey`, `descriptionKey`, espace `messagerie`) au lieu de phrases ; description des Statuts réécrite (le moteur n'a plus de « surface iCom » des stories) ; doc : renvois au hub `/icom` et à l'annuaire institutionnel de l'espace de poste retirés. ; CH-817 (diverge du socle) : sans appels déclarés par l'application (`useCallsAvailable()`), iAppel n'est plus un onglet (`visibleIcomDockTabs`) et un onglet iAppel demandé retombe sur iChat (`servedIcomDockTab`). ; Messages dans la coque (30/11/2026) : page hébergée par l'application (`hosted`), Relations n'est pas un onglet (`visibleIcomDockTabs`), comme la vue Contacts de la page.
 /**
  * iCom — quels onglets, et quand ils se montrent.
  *
@@ -82,12 +82,20 @@ export interface IcomTabsOptions {
   callsAvailable: boolean
   /** Navigation par destinations (ANTSIA) : les Statuts restent atteignables depuis le fil. */
   destinations?: boolean
+  /**
+   * Messages hébergé par la coque de l'application (présentation `"workspace"`) : ni Statuts ni
+   * Relations — les mêmes vues que la page (Discussions, Appels).
+   */
+  hosted?: boolean
 }
 
 /** Les onglets MONTRÉS, dans l'ordre de `ICOM_DOCK_TABS` — jamais un onglet sans objet. */
 export function visibleIcomDockTabs(options: IcomTabsOptions): readonly IcomDockTab[] {
   return ICOM_DOCK_TABS.filter(
-    (tab) => (options.callsAvailable || tab.id !== "iappel") && (options.destinations !== true || tab.id !== "actus"),
+    (tab) =>
+      (options.callsAvailable || tab.id !== "iappel") &&
+      (options.destinations !== true || tab.id !== "actus") &&
+      (options.hosted !== true || (tab.id !== "actus" && tab.id !== "icontact")),
   )
 }
 
