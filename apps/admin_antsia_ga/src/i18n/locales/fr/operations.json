@@ -2,7 +2,7 @@
   "founders": {
     "title": "Membres fondateurs",
     "count": "{{current}} admissions en vigueur sur {{max}} places",
-    "withdraw": "Retirer l’admission de {{name}}",
+    "withdraw": "Retirer l’admission {{name, de}}",
     "already": "Cette personne est déjà membre fondatrice.",
     "waiver": "Accorder la dispense d’ancienneté pour parrainer",
     "admit": "Admettre {{name}}",
