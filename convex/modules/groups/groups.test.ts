@@ -725,7 +725,8 @@ describe("administration d'un groupe — le rôle confère quelque chose", () =>
       { handle: "alice", role: "owner", isMe: false },
       { handle: "bob", role: "member", isMe: true },
     ])
-    expect(Object.keys(members[0]!.label).sort()).toEqual(["avatarUrl", "displayName", "handle", "headline", "source"])
+    // IM-09 : l'étiquette porte aussi les badges, calculés à la lecture (liste blanche).
+    expect(Object.keys(members[0]!.label).sort()).toEqual(["avatarUrl", "badges", "displayName", "handle", "headline", "source"])
     expect(await card(root, bob, threadId)).toMatchObject({ createdAt: T0, createdBy: { handle: "alice", isMe: false } })
   })
 })
