@@ -281,3 +281,48 @@ describe("dock-store — un état PAR RÉSEAU (configureDockStorage)", () => {
 		expect(etat("r4:messagerie-dock:v6").drafts[chatKey("c4")]).toBe("texte")
 	})
 })
+
+describe("dock-store — Messages dans la coque : la carte part rétractée (« workspace »)", () => {
+	beforeEach(() => {
+		window.sessionStorage.clear()
+	})
+
+	it("rien de mémorisé : la carte d'une application qui héberge Messages part rétractée", async () => {
+		const neuf = await magasinNeuf()
+		neuf.configureDockStorage("h1:", { collapsedByDefault: true })
+		const { result } = renderHook(() => neuf.useDockState())
+		expect(result.current.open).toBe(false)
+		expect(result.current.view).toEqual({ kind: "list" })
+	})
+
+	it("sans l'option, rien ne change : la carte part dépliée (antsia.ga)", async () => {
+		const neuf = await magasinNeuf()
+		neuf.configureDockStorage("h2:")
+		const { result } = renderHook(() => neuf.useDockState())
+		expect(result.current.open).toBe(true)
+	})
+
+	it("un état mémorisé l'emporte : la carte que la personne a dépliée le reste", async () => {
+		window.sessionStorage.setItem("h3:messagerie-dock:v6", serializeDock(initialDockState()))
+		const neuf = await magasinNeuf()
+		neuf.configureDockStorage("h3:", { collapsedByDefault: true })
+		const { result } = renderHook(() => neuf.useDockState())
+		expect(result.current.open).toBe(true)
+	})
+
+	it("déplier la carte rétractée est un geste mémorisé sous la clé du réseau", async () => {
+		const neuf = await magasinNeuf()
+		neuf.configureDockStorage("h4:", { collapsedByDefault: true })
+		neuf.dockStore.setOpen(true)
+		expect(JSON.parse(window.sessionStorage.getItem("h4:messagerie-dock:v6") ?? "{}").open).toBe(true)
+	})
+
+	it("un geste fait AVANT configuration n'est jamais replié par l'option", async () => {
+		const neuf = await magasinNeuf()
+		neuf.dockStore.openDraft("nadia")
+		neuf.configureDockStorage("h5:", { collapsedByDefault: true })
+		const persiste = JSON.parse(window.sessionStorage.getItem("h5:messagerie-dock:v6") ?? "{}") as { open?: boolean; view?: unknown }
+		expect(persiste.open).toBe(true)
+		expect(persiste.view).toEqual({ kind: "conversation", key: draftKey("nadia") })
+	})
+})
