@@ -94,6 +94,9 @@ async function world(others: number) {
     await ctx.db.insert("groupMembers", { networkId: root, threadId: group, personId: q, role: "owner", lastReadAt: NOW, unreadCount: 0, joinedAt: NOW, activityAt: NOW })
     const myGroupMessage = await ctx.db.insert("groupMessages", { networkId: root, threadId: group, senderPersonId: me, type: "text", content: "Dans le groupe", createdAt: NOW })
     const groupReply = await ctx.db.insert("groupMessages", { networkId: root, threadId: group, senderPersonId: q, type: "text", content: "Réponse au groupe", replyToMessageId: myGroupMessage, createdAt: NOW + 1 })
+    // SD-12 : l'index des mots-dièse suit sa publication (parent `postId`), jamais une personne.
+    const myPostTag = await ctx.db.insert("postTags", { networkId: root, onRoot: true, tag: "recette", postId: myPost, publishedAt: NOW })
+    const otherPostTag = await ctx.db.insert("postTags", { networkId: closed, onRoot: false, tag: "recette", postId: otherPost, publishedAt: NOW })
     const myFeedEntry = await ctx.db.insert("feedEntries", { networkId: closed, personId: me, scope: "pour_vous", postId: otherPost, publishedAt: NOW, postCreationTime: NOW, expiresAt: NOW + 86_400_000, createdAt: NOW })
     const feedOfMine = await ctx.db.insert("feedEntries", { networkId: root, personId: q, scope: "pour_vous", postId: myPost, publishedAt: NOW, postCreationTime: NOW, expiresAt: NOW + 86_400_000, createdAt: NOW })
     const fanout = await ctx.db.insert("feedFanoutJobs", { networkId: root, postId: myPost, generation: 1, status: "pending", phase: "self", step: 0, cursor: null, startedAt: NOW, updatedAt: NOW, expiresAt: NOW + 86_400_000 })
@@ -109,7 +112,7 @@ async function world(others: number) {
     const live = await ctx.db.insert("liveSessions", { networkId: root, hostPersonId: q, title: "Direct de Quentin", roomName: "dp-f1-live", status: "ended", audience: "public", chatMode: "open", stageFormat: "computer", stageLayout: "adaptive", maxViewers: 200, replayRequested: false, createdAt: NOW, updatedAt: NOW })
     const myLiveComment = await ctx.db.insert("liveComments", { networkId: root, sessionId: live, authorPersonId: me, body: "Bonjour", status: "published", offsetMs: 0, createdAt: NOW })
     const myLiveReaction = await ctx.db.insert("liveReactions", { networkId: root, sessionId: live, personId: me, kind: "bravo", count: 1, updatedAt: NOW })
-    return { myPost, otherPost, commentOnMine, myComment, reactionOnMine, myReaction, notificationToMe, notificationFromMe, follows, connection, thread, myMessage, reply, forward, group, myMember, myGroupMessage, groupReply, myFeedEntry, feedOfMine, fanout, myCursor, cursorOnMe, call, myParticipation, reportOnMe, reviewedByMe, myAudit, auditOnMe, live, myLiveComment, myLiveReaction }
+    return { myPostTag, otherPostTag, myPost, otherPost, commentOnMine, myComment, reactionOnMine, myReaction, notificationToMe, notificationFromMe, follows, connection, thread, myMessage, reply, forward, group, myMember, myGroupMessage, groupReply, myFeedEntry, feedOfMine, fanout, myCursor, cursorOnMe, call, myParticipation, reportOnMe, reviewedByMe, myAudit, auditOnMe, live, myLiveComment, myLiveReaction }
   })
   // Des personnes sans lien avec « moi » : publications, réactions, messages, fils, cloche, journal, directs.
   await t.run(async (ctx) => {
@@ -122,6 +125,7 @@ async function world(others: number) {
       await ctx.db.insert("postReactions", { networkId, postId: post, personId: id, kind: "like", createdAt: NOW })
       await ctx.db.insert("postComments", { networkId, postId: post, authorPersonId: id, body: "Commentaire", status: "published", createdAt: NOW, updatedAt: NOW })
       await ctx.db.insert("feedEntries", { networkId, personId: id, scope: "pour_vous", postId: post, publishedAt: NOW, postCreationTime: NOW, expiresAt: NOW + 86_400_000, createdAt: NOW })
+      await ctx.db.insert("postTags", { networkId, onRoot: index % 2 === 1, tag: "autre", postId: post, publishedAt: NOW })
       await ctx.db.insert("engineAudit", { action: "data.export_request", capacity: "member", actorPersonId: id, networkId, subjectTable: "posts", subjectId: post, at: NOW })
       if (previous) {
         await ctx.db.insert("notifications", { networkId, recipientPersonId: previous, actorPersonId: id, kind: "post_reaction", subjectPostId: post, dedupKey: `dp-other-${index}`, createdAt: NOW })
@@ -206,7 +210,7 @@ describe("DP-F1 — export par index de propriétaire", () => {
     expect(ids("engineAudit")).toEqual([crowded.myAudit])
     expect(ids("liveComments")).toEqual([crowded.myLiveComment])
     expect(ids("persons")).toEqual([crowded.me])
-    for (const table of ["feedEntries", "feedFanoutJobs", "reports", "calls", "liveSessions"]) expect(large.tables[table], table).toBeUndefined()
+    for (const table of ["feedEntries", "feedFanoutJobs", "postTags", "reports", "calls", "liveSessions"]) expect(large.tables[table], table).toBeUndefined()
     expect(JSON.stringify(large.tables)).not.toContain("activePersonId")
     expect(JSON.stringify(large.tables)).not.toContain("auth-dp")
   }, 60_000)
@@ -246,12 +250,12 @@ describe("DP-F1 — effacement par index de propriétaire et de parent", () => {
     expect(large.steps).toBe(small.steps)
     const w = crowded
     const gone = await w.t.run(async (ctx) => {
-      const ids = [w.myPost, w.commentOnMine, w.myComment, w.reactionOnMine, w.myReaction, w.notificationToMe, ...w.follows, w.connection, w.myMessage, w.myMember, w.myGroupMessage, w.myFeedEntry, w.feedOfMine, w.fanout, w.myCursor, w.myParticipation, w.myLiveComment, w.myLiveReaction]
+      const ids = [w.myPost, w.commentOnMine, w.myComment, w.reactionOnMine, w.myReaction, w.notificationToMe, ...w.follows, w.connection, w.myMessage, w.myMember, w.myGroupMessage, w.myFeedEntry, w.feedOfMine, w.fanout, w.myCursor, w.myParticipation, w.myLiveComment, w.myLiveReaction, w.myPostTag]
       return (await Promise.all(ids.map((id) => ctx.db.get(id)))).filter((row) => row !== null).map((row) => row._id)
     })
     expect(gone).toEqual([])
     const kept = await w.t.run(async (ctx) => ({
-      otherPost: await ctx.db.get(w.otherPost), notificationFromMe: await ctx.db.get(w.notificationFromMe), thread: await ctx.db.get(w.thread), reply: await ctx.db.get(w.reply),
+      otherPost: await ctx.db.get(w.otherPost), otherPostTag: await ctx.db.get(w.otherPostTag), notificationFromMe: await ctx.db.get(w.notificationFromMe), thread: await ctx.db.get(w.thread), reply: await ctx.db.get(w.reply),
       forward: await ctx.db.get(w.forward), groupReply: await ctx.db.get(w.groupReply), cursorOnMe: await ctx.db.get(w.cursorOnMe), call: await ctx.db.get(w.call),
       reportOnMe: await ctx.db.get(w.reportOnMe), reviewedByMe: await ctx.db.get(w.reviewedByMe), myAudit: await ctx.db.get(w.myAudit), auditOnMe: await ctx.db.get(w.auditOnMe), live: await ctx.db.get(w.live),
       anonymous: await ctx.db.query("persons").withIndex("by_authUserId", (q) => q.eq("authUserId", "erased-account")).unique(),
@@ -259,6 +263,7 @@ describe("DP-F1 — effacement par index de propriétaire et de parent", () => {
     const anonymous = kept.anonymous as Doc<"persons">
     expect(anonymous.erasedAt).toBeDefined()
     expect(kept.otherPost).not.toBeNull()
+    expect(kept.otherPostTag).not.toBeNull()
     expect(kept.notificationFromMe?.actorPersonId).toBeUndefined()
     expect(kept.thread?.lastMessageText).toBeUndefined()
     expect([kept.thread?.personLow, kept.thread?.personHigh]).toContain(anonymous._id)

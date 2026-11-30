@@ -180,6 +180,8 @@ export function exportableRecord(table: string, row: DataRecord, personId: strin
   // session d'authentification) : il sort sous un nom explicite.
   if (table === "liveRecordingConsents") return row.personId === personId ? { ...projectedRecord(row, [...RECORD_METADATA, "personId", "acceptedAt"]), liveSessionId: row.sessionId } : null
   if (table === "feedEntries" || table === "feedFanoutJobs") return null
+  // SD-12 : l'index des mots-dièse est une projection technique ; la publication s'exporte, pas sa ligne d'index.
+  if (table === "postTags") return null
   if (table === "fileStagingReservations") return null
   if (table === "feedCursors") return row.personId === personId ? projectedRecord(row, [...RECORD_METADATA, "personId", "scope", "status", "windowStart", "startedAt", "completedAt"]) : null
   // P08 : les preuves de possession restent serveur, même dans l'export personnel.
@@ -310,7 +312,7 @@ const EXPORT_KEY_FIELDS: Readonly<Record<string, readonly string[]>> = {
   shopCommerceBuyerSubjects: [], commercialCrmTransfers: ["personId"], commercialThreads: ["requesterPersonId"], commercialBlocks: ["personId"],
   contextualPolicies: [], contextualThreads: ["requesterPersonId", "responderPersonId"], contextualMessages: ["authorPersonId", "pageSpeakerPersonId"],
   contextualPersonStates: ["personId"], liveRecordingConsents: ["personId"],
-  feedEntries: [], feedFanoutJobs: [], fileStagingReservations: [], feedCursors: ["personId"],
+  feedEntries: [], feedFanoutJobs: [], fileStagingReservations: [], feedCursors: ["personId"], postTags: [],
   shopCatalogPolicies: [], commerceCatalogMappings: [], commerceCatalogHeads: [], commerceCatalogMediaAssets: [], commerceCatalogCategoryRulings: [],
   commerceJobPolicies: [], commerceJobHeads: [], commerceApplicationSubjects: [], commerceApplicationIntentFences: [],
   commerceApplicationFiles: ["personId"], commerceApplications: ["personId"],

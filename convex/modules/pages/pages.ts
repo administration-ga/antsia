@@ -42,6 +42,7 @@ import { markPostRemoved } from "../posts/contentRemoval"
 import { countPageFollowers, countPagePosts, recordPageFollower, unrecordPageFollower } from "../posts/counters"
 import { hasNativePostAuthor, requireNativePostAuthor } from "../posts/nativeAuthor"
 import { notifyMentions, writePost } from "../posts/postWrite"
+import { syncPostTags } from "../posts/postTags"
 import { ownPostModerationValidator, writtenPostModeration } from "../posts/authorModeration"
 import { assertPostPlacement, placementOf } from "../posts/placement"
 import { refreshReaderContexts } from "../posts/feedMaterialization"
@@ -627,6 +628,8 @@ export const editPagePost = networkMutation({
       editedAt: now,
       updatedAt: now,
     })
+    // SD-12 : les mots-dièse changent avec le texte.
+    await syncPostTags(ctx, post._id)
     const admitted = await moderateContentWrite(ctx, { networkId: post.networkId, ownerPersonId: ctx.person._id, kind: "post", id: post._id, text: body })
     if (admitted) await notifyMentions(ctx, post, addedMentionedIds(post.mentionedPersonIds, mentioned))
     await appendAudit(ctx, {
