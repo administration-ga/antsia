@@ -6,11 +6,13 @@
  *   bunx convex run migrations:run '{"fn": "migrations:setPostsOnRoot"}'
  */
 import { Migrations } from "@convex-dev/migrations"
+import { v } from "convex/values"
 
 import { components } from "./_generated/api"
 import type { DataModel } from "./_generated/dataModel"
+import { internalQuery } from "./_generated/server"
 import { directoryPlacePatch } from "./modules/diaspora/facts"
-import { syncPostTags } from "./modules/posts/postTags"
+import { inspectPostTagSample, syncPostTags } from "./modules/posts/postTags"
 
 export const migrations = new Migrations<DataModel>(components.migrations)
 
@@ -60,4 +62,11 @@ export const backfillPostTags = migrations.define({
   migrateOne: async (ctx, post) => {
     await syncPostTags(ctx, post._id)
   },
+})
+
+/** Après le remplissage, la livraison contrôle un échantillon sans exposer de publications ni de mots. */
+export const checkPostTagSample = internalQuery({
+  args: {},
+  returns: v.object({ postsChecked: v.number(), rowsChecked: v.number(), mismatches: v.number() }),
+  handler: inspectPostTagSample,
 })
