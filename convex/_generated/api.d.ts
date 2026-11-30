@@ -404,6 +404,7 @@ import type * as modules_posts_mediaFeed from "../modules/posts/mediaFeed.js";
 import type * as modules_posts_nativeAuthor from "../modules/posts/nativeAuthor.js";
 import type * as modules_posts_placement from "../modules/posts/placement.js";
 import type * as modules_posts_postNotify from "../modules/posts/postNotify.js";
+import type * as modules_posts_postTags from "../modules/posts/postTags.js";
 import type * as modules_posts_postWrite from "../modules/posts/postWrite.js";
 import type * as modules_posts_posts from "../modules/posts/posts.js";
 import type * as modules_posts_tables from "../modules/posts/tables.js";
@@ -935,6 +936,7 @@ declare const fullApi: ApiFromModules<{
   "modules/posts/nativeAuthor": typeof modules_posts_nativeAuthor;
   "modules/posts/placement": typeof modules_posts_placement;
   "modules/posts/postNotify": typeof modules_posts_postNotify;
+  "modules/posts/postTags": typeof modules_posts_postTags;
   "modules/posts/postWrite": typeof modules_posts_postWrite;
   "modules/posts/posts": typeof modules_posts_posts;
   "modules/posts/tables": typeof modules_posts_tables;

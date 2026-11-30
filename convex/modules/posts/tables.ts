@@ -113,4 +113,27 @@ export const postsTables = {
      * juge par lecteur, d'où la recherche en deux temps.
      */
     .searchIndex("search_body_v2", { searchField: "searchText", filterFields: ["networkId", "status", "onRoot"] }),
+
+  /**
+   * SD-12 (propre au moteur, sans ancêtre au socle) — l'index des MOTS-DIÈSE : une ligne par
+   * publication et par mot-dièse, dérivée des seules publications publiées d'audience publique
+   * (`isTagIndexable`), écrite par `syncPostTags` (idempotente) à chaque point d'écriture d'une
+   * publication. Une RÉFÉRENCE, jamais un droit : chaque lecture relit la publication et sa garde.
+   * Ni compteur ni texte : la ligne part avec sa publication (`dataPolicies`, parent `postId`).
+   */
+  postTags: defineTable({
+    networkId: v.id("networks"),
+    /** Copie de `posts.onRoot` : la page d'un mot lue depuis la racine passe par un seul index. */
+    onRoot: v.boolean(),
+    /** Le mot-dièse, tel que `extractHashtags` le range (minuscules, sans « # »). */
+    tag: v.string(),
+    postId: v.id("posts"),
+    publishedAt: v.number(),
+  })
+    // La page d'un mot dans un réseau, et la suggestion par sauts d'index (un mot, puis le suivant).
+    .index("by_network_tag_publishedAt", ["networkId", "tag", "publishedAt"])
+    // La même, lue depuis la racine (natives et `root` de tous les réseaux).
+    .index("by_root_tag_publishedAt", ["onRoot", "tag", "publishedAt"])
+    // L'état écrit d'une publication, confronté à l'état voulu (`syncPostTags`), et l'effacement.
+    .index("by_post", ["postId"]),
 }

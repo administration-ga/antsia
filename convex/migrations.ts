@@ -10,6 +10,7 @@ import { Migrations } from "@convex-dev/migrations"
 import { components } from "./_generated/api"
 import type { DataModel } from "./_generated/dataModel"
 import { directoryPlacePatch } from "./modules/diaspora/facts"
+import { syncPostTags } from "./modules/posts/postTags"
 
 export const migrations = new Migrations<DataModel>(components.migrations)
 
@@ -43,4 +44,19 @@ export const setPostsOnRoot = migrations.define({
 export const backfillDirectoryPlaces = migrations.define({
   table: "peopleDirectory",
   migrateOne: async (ctx, row) => await directoryPlacePatch(ctx, row),
+})
+
+/**
+ * SD-12 — l'index des mots-dièse (`postTags`) pour les publications d'avant la table : rejoue
+ * l'écrivain unique (`syncPostTags`), qui confronte l'état voulu aux lignes écrites. Idempotente
+ * (rejouée, elle n'écrit rien) et bornée (lots du composant) ; elle ne touche jamais la
+ * publication elle-même. La lancer en ligne est un geste de publication :
+ *
+ *   bunx convex run migrations:run '{"fn": "migrations:backfillPostTags"}'
+ */
+export const backfillPostTags = migrations.define({
+  table: "posts",
+  migrateOne: async (ctx, post) => {
+    await syncPostTags(ctx, post._id)
+  },
 })

@@ -9,6 +9,7 @@ import { moderateFederatedPostWrite } from "../moderation/policy"
 import { enqueueFanout } from "../notifications/fanout"
 import { markPostRemoved } from "../posts/contentRemoval"
 import { schedulePostFeed } from "../posts/feedMaterialization"
+import { syncPostTags } from "../posts/postTags"
 import { recordPagePost, unrecordPagePost } from "../posts/counters"
 import { clearFederatedMedia, queueFederatedMedia, retryFederatedMedia } from "./mediaJobs"
 import { isFederatedContentAvailable } from "./mirrorAccess"
@@ -63,6 +64,8 @@ export async function applyAdministrativePost(ctx: MutationCtx, emitter: Doc<"fe
     ...content, audience: "public", visibility: "root", onRoot: true, status: "published", publishedAt: event.publishedAt, createdAt: now,
   })
   if (!localId) throw new Error("Federated post insertion failed")
+  // SD-12 : l'index des mots-dièse suit le texte reçu (publication ou nouvelle révision).
+  await syncPostTags(ctx, localId)
   const source = { localId, parentObjectRef: event.pageRef, parentSourceRevision: parent.sourceRevision, sourceRevision: event.revision, sourceDigest: digest, sourceState: "active" as const, updatedAt: now }
   let mirrorId = mirror?._id
   if (mirrorId) await ctx.db.patch(mirrorId, source)

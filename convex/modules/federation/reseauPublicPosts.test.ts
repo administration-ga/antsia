@@ -227,6 +227,20 @@ describe("PA9B — publications administratives dans la table posts", () => {
   })
 })
 
+describe("SD-12 — l'index des mots-dièse d'une publication administrative", () => {
+  it("suit la publication reçue, sa nouvelle révision puis son retrait à la source", async () => {
+    const f = await fixture()
+    const tagsOf = async (postId: Id<"posts">) => (await f.t.run(async (ctx) => ctx.db.query("postTags").withIndex("by_post", (q) => q.eq("postId", postId)).take(20))).map(({ networkId, onRoot, tag }) => ({ networkId, onRoot, tag }))
+    await apply(f)
+    const { post } = await publication(f)
+    expect(await tagsOf(post._id)).toEqual([{ networkId: f.administration, onRoot: true, tag: "recette" }])
+    await apply(f, postEnvelope({ revision: 2, body: "Communiqué actualisé #nouveau" }), T0 + 10_000)
+    expect(await tagsOf(post._id)).toEqual([{ networkId: f.administration, onRoot: true, tag: "nouveau" }])
+    await apply(f, removedEnvelope(3), T0 + 20_000)
+    expect(await tagsOf(post._id)).toEqual([])
+  })
+})
+
 describe("PA9B — retraits source et décisions locales", () => {
   it("retire le corps et les médias importés, garde la tombe et ferme les relais sans effacer leur parole locale", async () => {
     const f = await fixture()

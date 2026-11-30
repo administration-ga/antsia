@@ -45,6 +45,8 @@ export const DATA_TABLE_POLICIES: Record<string, { shared?: boolean; owners?: re
   postReactions: {parents: ["postId"]},
   postComments: {owners: ["authorPersonId"],parents: ["postId"]},
   postReactionShards: {parents: ["postId"]},
+  // SD-12 : référence dérivée d'une publication publique ; elle part avec elle, sans personne.
+  postTags: {parents: ["postId"]},
   fileScans: {owners: ["uploadedByPersonId"]},
   // Réservation technique d'une copie PA9 avant admission : suit son miroir.
   fileStagingReservations: {owners: [], parents: ["mirrorId"]},

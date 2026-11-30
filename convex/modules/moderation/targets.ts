@@ -45,6 +45,7 @@ import { markCommentRemoved, markPostRemoved } from "../posts/contentRemoval"
 import { recordComment, recordPagePost, recordShare } from "../posts/counters"
 import { schedulePostFeed } from "../posts/feedMaterialization"
 import { notifyMentions } from "../posts/postWrite"
+import { syncPostTags } from "../posts/postTags"
 import { canReadModeratedContent, contentState, setContentModerationStatus } from "./policy"
 import type { moderationTargetValidator } from "./tables"
 import { editorialMediaReviewSource, editorialReviewSource } from "./editorialReviewSource"
@@ -359,6 +360,7 @@ export async function restoreTarget(ctx: MutationCtx, target: ResolvedTarget): P
     const post = await ctx.db.get(target.target.id)
     if (post?.status === "removed") {
       await ctx.db.patch(post._id, { status: "published", removedAt: undefined, updatedAt: Date.now() })
+      await syncPostTags(ctx, post._id)
     }
     if (post) {
       if (post.federationSource) {

@@ -1,4 +1,4 @@
-// Dupliqué de socle/convex/modules/reseauPersonnel/posts.ts @ ad2e7fdc2 — adaptations : PAR RÉSEAU — tout se lit DEPUIS le réseau de la fonction appelée (une publication `network` d'un réseau fermé n'est rendue par aucune lecture de la racine, R4 ; la racine lit ses natifs et les `root` de tous les réseaux par l'index `onRoot`), adhésion par le constructeur au lieu d'`assertNotSuspended` ; fenêtres par auteur, fusion k-voies, curseur composite et deux phases GARDÉS, lecteurs de fenêtre factorisés (réseau, racine, auteur) ; portée « mon_administration », collègues, organisations et notes de service retirés (l. 1059-1061, 1079-1081, 1221-1224, 1253) ; PAGES rebranchées sur les pages du moteur (lot 13 : fenêtre par page suivie dans « Pour vous », admission propre `pageFeedAdmissionFor` — ni la connexion au signataire, ni la sourdine, ni le blocage entre personnes ne s'y appliquent —, carte de la page dans le DTO avec `author` pour signataire, aucune publication de page sur un mur personnel ni dans « mes publications », autorité ACTUELLE du signataire pour retirer ou éditer) ; évènement (l. 564-598) au lot de son module ; DIRECT annoncé (l. 545-562, `resolveDirectProjection`) rebranché au lot 16 : la carte porte `live` (session relue à chaque lecture : identifiant, statut, titre), FACULTATIVE dans le DTO (absente quand la publication n'annonce rien ou que la session n'existe plus) ; BLOCAGE exclu du fil, de la recherche et du mur (il l'emporte sur toute audience) ; lacune des ensembles bornés RENDUE (`lacunar`, D19, D24) ; une seule garde dans la recherche (D25) ; partages comptés par agrégat ; cloche du partage et des citations par la porte unique ; portée et pays ; épingle par réseau (sur l'adhésion) rendue avec le mur ; `myPosts` paginé (`paginateMyPosts`) ; le fil « Récents » natif `feed` de la tranche verticale GARDÉ (compatibilité des écrans), DTO étendu ; débit sur publier, éditer, retirer ; fil par VOIES (portée, pays facultatif) que compose une application servie (le hub d'un pays, « toute la diaspora »), fusionnées par date ; fenêtres bornées fusionnées sous FRONTIÈRE (une fenêtre pleine n'ouvre plus de trou dans « Pour vous ») ; RÈGLE DE PLACEMENT de la tranche qui gouverne le réseau, jugée avant toute écriture, forme du placement avancée avant la vérité du stockage (HB-03, issue antsia#96) ; état de modération rendu à l'AUTEUR seul, au retour de `publish` et sur la carte (`moderation`, FD-04, issue antsia#108).
+// Dupliqué de socle/convex/modules/reseauPersonnel/posts.ts @ ad2e7fdc2 — adaptations : PAR RÉSEAU — tout se lit DEPUIS le réseau de la fonction appelée (une publication `network` d'un réseau fermé n'est rendue par aucune lecture de la racine, R4 ; la racine lit ses natifs et les `root` de tous les réseaux par l'index `onRoot`), adhésion par le constructeur au lieu d'`assertNotSuspended` ; fenêtres par auteur, fusion k-voies, curseur composite et deux phases GARDÉS, lecteurs de fenêtre factorisés (réseau, racine, auteur) ; portée « mon_administration », collègues, organisations et notes de service retirés (l. 1059-1061, 1079-1081, 1221-1224, 1253) ; PAGES rebranchées sur les pages du moteur (lot 13 : fenêtre par page suivie dans « Pour vous », admission propre `pageFeedAdmissionFor` — ni la connexion au signataire, ni la sourdine, ni le blocage entre personnes ne s'y appliquent —, carte de la page dans le DTO avec `author` pour signataire, aucune publication de page sur un mur personnel ni dans « mes publications », autorité ACTUELLE du signataire pour retirer ou éditer) ; évènement (l. 564-598) au lot de son module ; DIRECT annoncé (l. 545-562, `resolveDirectProjection`) rebranché au lot 16 : la carte porte `live` (session relue à chaque lecture : identifiant, statut, titre), FACULTATIVE dans le DTO (absente quand la publication n'annonce rien ou que la session n'existe plus) ; BLOCAGE exclu du fil, de la recherche et du mur (il l'emporte sur toute audience) ; lacune des ensembles bornés RENDUE (`lacunar`, D19, D24) ; une seule garde dans la recherche (D25) ; partages comptés par agrégat ; cloche du partage et des citations par la porte unique ; portée et pays ; épingle par réseau (sur l'adhésion) rendue avec le mur ; `myPosts` paginé (`paginateMyPosts`) ; le fil « Récents » natif `feed` de la tranche verticale GARDÉ (compatibilité des écrans), DTO étendu ; débit sur publier, éditer, retirer ; fil par VOIES (portée, pays facultatif) que compose une application servie (le hub d'un pays, « toute la diaspora »), fusionnées par date ; fenêtres bornées fusionnées sous FRONTIÈRE (une fenêtre pleine n'ouvre plus de trou dans « Pour vous ») ; RÈGLE DE PLACEMENT de la tranche qui gouverne le réseau, jugée avant toute écriture, forme du placement avancée avant la vérité du stockage (HB-03, issue antsia#96) ; état de modération rendu à l'AUTEUR seul, au retour de `publish` et sur la carte (`moderation`, FD-04, issue antsia#108) ; recherche PAGINÉE par l'index plein texte (`searchPage`, SD-11) à côté de `search` (inchangée), sélection et enrichissement partagés ; index des mots-dièse tenu à l'édition (`syncPostTags`, SD-12).
 /**
  * Publications d'un réseau — publier, partager, éditer, retirer, épingler ;
  * lire le fil, le mur d'une personne, une publication ; chercher.
@@ -88,6 +88,7 @@ import { assertPostPlacement, placementOf } from "./placement"
 import { markPostRemoved } from "./contentRemoval"
 import { countComments, countShares, summarizeReactions } from "./counters"
 import { notifyMentions, withdrawPostRootVisibility, writePost } from "./postWrite"
+import { syncPostTags } from "./postTags"
 import { hasNativePostAuthor, requireNativePostAuthor, type NativePersonAuthoredPost } from "./nativeAuthor"
 import { exactFeedHidden, exactFeedMuted, feedAccessVersion, feedPreparationKey, liveFeedReason } from "./feedPolicy"
 import { feedState, materializedPostCursor, materializedWindow, type MaterializedWindow } from "./feedRead"
@@ -111,7 +112,11 @@ export const WALL_WINDOWS_MAX = 4
 /** Fenêtre de la recherche : bornée avant même la garde par lecteur. */
 const SEARCH_SCAN = 100
 /** En deçà, on ne cherche pas : une lettre seule rapporterait un fragment de l'index. */
-const SEARCH_QUERY_MIN = 2
+export const SEARCH_QUERY_MIN = 2
+/** SD-11 : la requête lue au plus (en caractères) ; au-delà, le reste est coupé avant le repli. */
+export const SEARCH_QUERY_MAX = 80
+/** SD-11 : une page de la recherche paginée (`searchPage`), bornée avant la garde par lecteur. */
+const SEARCH_PAGE_MAX = 20
 
 export const clampLimit = (limit: number | undefined) => Math.min(Math.max(Math.trunc(limit ?? FEED_LIMIT_DEFAULT), 1), FEED_LIMIT_MAX)
 
@@ -756,6 +761,8 @@ export const edit = networkMutation({
       editedAt: now,
       updatedAt: now,
     })
+    // SD-12 : les mots-dièse changent avec le texte.
+    await syncPostTags(ctx, post._id)
     const admitted = await moderateContentWrite(ctx, { networkId: post.networkId, ownerPersonId: ctx.person._id, kind: "post", id: post._id, text: body })
     if (admitted) await notifyMentions(ctx, post, addedMentionedIds(post.mentionedPersonIds, mentioned))
     return { editedAt: now }
@@ -1007,34 +1014,86 @@ export const search = networkQuery({
     const visible: Doc<"posts">[] = []
     // SU01h : une publication déréférencée sur ordre du juge sort de la recherche, sans être supprimée.
     const delisted = await judicialDelistReader(ctx)
-    for (const post of candidates) {
-      if (post.audience === "group" && post.authorPersonId !== reader.personId) continue
-      if (await delisted("post", post._id)) continue
-      if (await canSeePostDoc(ctx, reader, post)) visible.push(post)
-    }
+    for (const post of candidates) if (await searchAdmits(ctx, reader, post, delisted)) visible.push(post)
     visible.sort((left, right) => right.publishedAt - left.publishedAt)
-    const page = visible.slice(0, limit)
-    const graph = page.length > 0 ? await readerGraph(ctx, reader) : null
-    const enrich = enrichment(ctx)
-    const items: FeedItem[] = []
-    for (const post of page) {
-      if (post.pageId !== undefined) {
-        items.push(await toFeedItem(ctx, post, reader, await pageViewingReason(ctx, reader, post.pageId), enrich))
-        continue
-      }
-      if (!hasNativePostAuthor(post)) continue
-      const isAuthor = post.authorPersonId === reader.personId
-      const reason =
-        post.audience === "group"
-          ? groupViewingReasonFor({ isAuthor })
-          : viewingReasonFor({
-              isAuthor,
-              isConnected: graph?.connections.ids.has(post.authorPersonId) ?? false,
-              isFollowing: graph?.follows.ids.has(post.authorPersonId) ?? false,
-            })
-      items.push(await toFeedItem(ctx, post, reader, reason, enrich))
+    return { items: await searchItems(ctx, reader, visible.slice(0, limit)) }
+  },
+})
+
+type DelistReader = Awaited<ReturnType<typeof judicialDelistReader>>
+
+/**
+ * La SÉLECTION de la recherche, commune à `search` et `searchPage` — une seule garde (D25) :
+ * une publication de groupe d'autrui ne remonte jamais, une publication déréférencée sur ordre
+ * du juge non plus, puis LA garde de lecture.
+ */
+async function searchAdmits(ctx: ReadCtx, reader: ReaderContext, post: Doc<"posts">, delisted: DelistReader): Promise<boolean> {
+  if (post.audience === "group" && post.authorPersonId !== reader.personId) return false
+  if (await delisted("post", post._id)) return false
+  return await canSeePostDoc(ctx, reader, post)
+}
+
+/** L'ENRICHISSEMENT de la recherche, sur les lignes servies : la raison de lecture, puis la carte. */
+async function searchItems(ctx: QueryCtx, reader: ReaderContext, posts: readonly Doc<"posts">[]): Promise<FeedItem[]> {
+  const graph = posts.length > 0 ? await readerGraph(ctx, reader) : null
+  const enrich = enrichment(ctx)
+  const items: FeedItem[] = []
+  for (const post of posts) {
+    if (post.pageId !== undefined) {
+      items.push(await toFeedItem(ctx, post, reader, await pageViewingReason(ctx, reader, post.pageId), enrich))
+      continue
     }
-    return { items }
+    if (!hasNativePostAuthor(post)) continue
+    const isAuthor = post.authorPersonId === reader.personId
+    const reason =
+      post.audience === "group"
+        ? groupViewingReasonFor({ isAuthor })
+        : viewingReasonFor({
+            isAuthor,
+            isConnected: graph?.connections.ids.has(post.authorPersonId) ?? false,
+            isFollowing: graph?.follows.ids.has(post.authorPersonId) ?? false,
+          })
+    items.push(await toFeedItem(ctx, post, reader, reason, enrich))
+  }
+  return items
+}
+
+/** La requête de la recherche : coupée à `SEARCH_QUERY_MAX` caractères, puis repliée (accents, casse). */
+export function boundedSearchQuery(query: string): string {
+  return foldSearchQuery([...query.trim()].slice(0, SEARCH_QUERY_MAX).join(""))
+}
+
+/**
+ * SD-11 — la recherche PAGINÉE, à côté de `search` (inchangée, lue par antsia.ga et le mobile) :
+ * même sélection et même garde, une page bornée de l'index plein texte à la fois, dans l'ORDRE
+ * DE PERTINENCE de l'index (jamais retriée par date). Une page peut rendre moins que demandé,
+ * voire rien, sans être la dernière : le curseur continue. Masquage et sourdine ne s'appliquent
+ * pas (acte de découverte) ; le blocage, si. Rien n'est gardé de la requête.
+ */
+export const searchPage = networkQuery({
+  args: { query: v.string(), paginationOpts: paginationOptsValidator },
+  returns: v.object({ page: v.array(feedItemValidator), isDone: v.boolean(), continueCursor: v.string() }),
+  handler: async (ctx, args) => {
+    const reader = readerOf(ctx)
+    const query = boundedSearchQuery(args.query)
+    // Trop courte : page vide et close, AUCUN balayage.
+    if (query.length < SEARCH_QUERY_MIN) return { page: [], isDone: true, continueCursor: "" }
+    const asked = Math.trunc(args.paginationOpts.numItems)
+    const options = { ...args.paginationOpts, numItems: Number.isFinite(asked) ? Math.min(Math.max(asked, 1), SEARCH_PAGE_MAX) : SEARCH_PAGE_MAX }
+    const result =
+      ctx.network.kind === "root"
+        ? await ctx.db
+            .query("posts")
+            .withSearchIndex("search_body_v2", (q) => q.search("searchText", query).eq("onRoot", true).eq("status", "published"))
+            .paginate(options)
+        : await ctx.db
+            .query("posts")
+            .withSearchIndex("search_body_v2", (q) => q.search("searchText", query).eq("networkId", ctx.networkId).eq("status", "published"))
+            .paginate(options)
+    const delisted = await judicialDelistReader(ctx)
+    const kept: Doc<"posts">[] = []
+    for (const post of result.page) if (await searchAdmits(ctx, reader, post, delisted)) kept.push(post)
+    return { page: await searchItems(ctx, reader, kept), isDone: result.isDone, continueCursor: result.continueCursor }
   },
 })
 
