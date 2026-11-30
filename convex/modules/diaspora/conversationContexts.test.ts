@@ -71,9 +71,10 @@ async function moderate(t: T, networkId: Id<"networks">, targetKind: "diasporaMe
 }
 
 describe("résolveurs DIASPORA.GA — forme", () => {
-  it("une entrée par nature V1 du moteur, chacune avec sa règle de texte", () => {
-    expect(Object.keys(CONTEXTS).sort()).toEqual([...CONTEXTUAL_KINDS].sort())
-    for (const kind of CONTEXTUAL_KINDS) {
+  it("une entrée par nature V1 du moteur et par nature ajoutée de la tranche (IM-06), chacune avec sa règle de texte", () => {
+    const sliceKinds = [...CONTEXTUAL_KINDS, "diasporaPageContact"] as const
+    expect(Object.keys(CONTEXTS).sort()).toEqual([...sliceKinds].sort())
+    for (const kind of sliceKinds) {
       expect(CONTEXTS[kind].kind).toBe(kind)
       expect(typeof CONTEXTS[kind].textRule).toBe("function")
     }
