@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/dock-store.ts @ ad2e7fdc2 — adaptations : clés de stockage PRÉFIXÉES PAR LE RÉSEAU (`storagePrefix` de `useNetwork()`) au lieu du préfixe de l'espace agent — configurateur `configureDockStorage(prefix)` appelé par la coque ; avant configuration, l'état vit en mémoire seulement (aucune lecture ni écriture de stockage, aucune erreur) et un geste déjà fait est écrit sous la clé du réseau à la configuration ; changer de réseau relit l'état du nouveau réseau et notifie ; chaque geste lit d'abord l'état persisté (il n'écrase plus une session non encore relue) ; clé de la position flottante dérivée du préfixe (`icomFloatPlacementStorageKey(prefix)` remplace la constante `ICOM_FLOAT_PLACEMENT_STORAGE_KEY`).
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/dock-store.ts @ ad2e7fdc2 — adaptations : clés de stockage PRÉFIXÉES PAR LE RÉSEAU (`storagePrefix` de `useNetwork()`) au lieu du préfixe de l'espace agent — configurateur `configureDockStorage(prefix)` appelé par la coque ; avant configuration, l'état vit en mémoire seulement (aucune lecture ni écriture de stockage, aucune erreur) et un geste déjà fait est écrit sous la clé du réseau à la configuration ; changer de réseau relit l'état du nouveau réseau et notifie ; chaque geste lit d'abord l'état persisté (il n'écrase plus une session non encore relue) ; clé de la position flottante dérivée du préfixe (`icomFloatPlacementStorageKey(prefix)` remplace la constante `ICOM_FLOAT_PLACEMENT_STORAGE_KEY`). ; Messages dans la coque (30/11/2026) : `configureDockStorage(prefix, { collapsedByDefault })` — sans état mémorisé, la carte d'une application qui héberge Messages part rétractée.
 "use client"
 
 /**
@@ -109,6 +109,11 @@ let hydrated = false
 let storagePrefix: string | null = null
 /** Un geste a-t-il eu lieu avant que le réseau soit connu ? */
 let touchedBeforeStorage = false
+/**
+ * La carte part-elle dépliée quand rien n'est mémorisé ? Oui par défaut ; non pour une
+ * application qui héberge Messages dans sa coque (`configureDockStorage(…, { collapsedByDefault })`).
+ */
+let openByDefault = true
 const listeners = new Set<() => void>()
 
 function currentKey(): string | null {
@@ -160,10 +165,11 @@ function hydrate(): void {
 		persist()
 		return
 	}
+	const initial = initialDockState({ open: openByDefault })
 	try {
-		state = parseDock(window.sessionStorage.getItem(key))
+		state = parseDock(window.sessionStorage.getItem(key), initial)
 	} catch {
-		state = initialDockState()
+		state = initial
 	}
 }
 
@@ -175,8 +181,13 @@ function hydrate(): void {
  * Changer de réseau relit l'état de l'autre réseau et notifie les vues : un
  * brouillon d'un réseau ne se montre jamais dans un autre. Les octets des
  * pièces du réseau quitté se libèrent comme au retrait d'une pièce.
+ *
+ * `collapsedByDefault` (Messages dans la coque) : sans état mémorisé, la carte
+ * part RÉTRACTÉE. Le réglage vaut pour la prochaine relecture ; il ne replie
+ * jamais une carte déjà relue ni un état que la personne a laissé.
  */
-export function configureDockStorage(prefix: string): void {
+export function configureDockStorage(prefix: string, options: { collapsedByDefault?: boolean } = {}): void {
+	openByDefault = options.collapsedByDefault !== true
 	if (prefix === storagePrefix) return
 	const etaitConfigure = storagePrefix !== null
 	storagePrefix = prefix

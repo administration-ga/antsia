@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/icom-mobile-tabs.ts @ ad2e7fdc2 — adaptations : adresses composées depuis les bases INJECTÉES (`icomMobileTabHref(id, bases)`, `bases = { home, messages }` tirées de `useRoutes()`) ; le premier emplacement, faute de menu principal d'espace (volets de l'espace agent non repris), REVIENT à l'accueil du réseau (lien vers `home`) au lieu de basculer la barre ; libellés sortis du module — `IcomMobileTab` ne porte plus que `id` et `icon`, les textes viennent de `icomMobileTabText(id, t)` (dérivés des clés du dock, `t` en dernier paramètre) ; phrases des pastilles traduites et pluralisées (`icomMobileBadge(id, counts, t)`) ; IC-02 : iAppel porte les messages vocaux non écoutés (`voicemailTabBadge`). ; CH-817 (diverge du socle) : appels fermés par l'application, iAppel quitte la barre (`visibleIcomMobileSubtabs`) et `?brique=iappel` retombe sur iChat (`parseIcomBrique(raw, callsAvailable)`).
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/icom-mobile-tabs.ts @ ad2e7fdc2 — adaptations : adresses composées depuis les bases INJECTÉES (`icomMobileTabHref(id, bases)`, `bases = { home, messages }` tirées de `useRoutes()`) ; le premier emplacement, faute de menu principal d'espace (volets de l'espace agent non repris), REVIENT à l'accueil du réseau (lien vers `home`) au lieu de basculer la barre ; libellés sortis du module — `IcomMobileTab` ne porte plus que `id` et `icon`, les textes viennent de `icomMobileTabText(id, t)` (dérivés des clés du dock, `t` en dernier paramètre) ; phrases des pastilles traduites et pluralisées (`icomMobileBadge(id, counts, t)`) ; IC-02 : iAppel porte les messages vocaux non écoutés (`voicemailTabBadge`). ; CH-817 (diverge du socle) : appels fermés par l'application, iAppel quitte la barre (`visibleIcomMobileSubtabs`) et `?brique=iappel` retombe sur iChat (`parseIcomBrique(raw, callsAvailable)`). ; Messages dans la coque (30/11/2026) : page hébergée (`hosted`), ni Statuts ni Relations parmi les briques montrées.
 /**
  * icom-mobile-tabs — la barre basse d'iCom au téléphone (ADR-0079 du socle).
  *
@@ -116,11 +116,16 @@ export const ICOM_MOBILE_SUBTABS: readonly IcomMobileSubtab[] = Object.freeze([
 /**
  * Les briques MONTRÉES à droite du menu, dans leur ordre : sans iAppel quand
  * l'application ne propose pas d'appel (CH-817), sans Statuts sous la
- * navigation par destinations (les statuts restent atteignables depuis le fil).
+ * navigation par destinations (les statuts restent atteignables depuis le fil),
+ * sans Statuts ni Relations quand Messages est hébergé par la coque de
+ * l'application (`hosted` — la barre elle-même n'y est alors jamais rendue).
  */
 export function visibleIcomMobileSubtabs(options: IcomTabsOptions): readonly IcomMobileSubtab[] {
   return ICOM_MOBILE_SUBTABS.filter(
-    (tab) => (options.callsAvailable || tab.id !== "iappel") && (options.destinations !== true || tab.id !== "actus"),
+    (tab) =>
+      (options.callsAvailable || tab.id !== "iappel") &&
+      (options.destinations !== true || tab.id !== "actus") &&
+      (options.hosted !== true || (tab.id !== "actus" && tab.id !== "icontact")),
   )
 }
 

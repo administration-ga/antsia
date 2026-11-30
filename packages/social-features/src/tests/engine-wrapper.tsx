@@ -5,7 +5,7 @@
  *
  * Fichier de TEST (dossier `tests/`) : jamais importé par une source.
  */
-import { NetworkProvider, type EngineNavigation, type EngineNavigationLayout, type EnginePostPresentation, type EngineRoutes, type NetworkContextValue } from "@antsia/api/network"
+import { NetworkProvider, type EngineMessagesPresentation, type EngineNavigation, type EngineNavigationLayout, type EnginePostPresentation, type EngineRoutes, type NetworkContextValue } from "@antsia/api/network"
 import type { Id } from "@antsia/api/engine"
 import { RouterProvider, type RouterApi, type RouterImplementation } from "@antsia/api/routing"
 import { render, type RenderOptions } from "@testing-library/react"
@@ -63,6 +63,8 @@ export function EngineTestWrapper(props: {
   navigationLabels?: NetworkContextValue["navigationLabels"]
   PostArticleRenderer?: NetworkContextValue["PostArticleRenderer"]
   callsAvailable?: boolean
+  /** La présentation de Messages (`bricks` sans valeur ; `workspace` : Messages hébergé, comme DIASPORA.GA). */
+  messagesPresentation?: EngineMessagesPresentation
 }) {
   const i18n = createAppI18n({ locale: "fr", appResources: { fr: {}, en: {} }, defaultNS: "social" })
   return (
@@ -81,6 +83,7 @@ export function EngineTestWrapper(props: {
           navigationLayout={props.navigationLayout}
           navigationLabels={props.navigationLabels}
           PostArticleRenderer={props.PostArticleRenderer}
+          messagesPresentation={props.messagesPresentation}
         >
           {props.children}
         </NetworkProvider>
@@ -90,11 +93,11 @@ export function EngineTestWrapper(props: {
 }
 
 /** `render` de testing-library, dans l'enveloppe du moteur. */
-export function renderWithEngine(ui: ReactElement, options: Omit<RenderOptions, "wrapper"> & { router?: RouterImplementation; personId?: Id<"persons">; routes?: EngineRoutes; postPresentation?: EnginePostPresentation; navigation?: EngineNavigation; navigationLayout?: EngineNavigationLayout; navigationLabels?: NetworkContextValue["navigationLabels"]; PostArticleRenderer?: NetworkContextValue["PostArticleRenderer"]; callsAvailable?: boolean } = {}) {
-  const { router, personId, routes, postPresentation, navigation, navigationLayout, navigationLabels, PostArticleRenderer, callsAvailable, ...rest } = options
+export function renderWithEngine(ui: ReactElement, options: Omit<RenderOptions, "wrapper"> & { router?: RouterImplementation; personId?: Id<"persons">; routes?: EngineRoutes; postPresentation?: EnginePostPresentation; navigation?: EngineNavigation; navigationLayout?: EngineNavigationLayout; navigationLabels?: NetworkContextValue["navigationLabels"]; PostArticleRenderer?: NetworkContextValue["PostArticleRenderer"]; callsAvailable?: boolean; messagesPresentation?: EngineMessagesPresentation } = {}) {
+  const { router, personId, routes, postPresentation, navigation, navigationLayout, navigationLabels, PostArticleRenderer, callsAvailable, messagesPresentation, ...rest } = options
   return render(ui, {
     wrapper: ({ children }) => (
-      <EngineTestWrapper router={router} personId={personId} routes={routes} postPresentation={postPresentation} navigation={navigation} navigationLayout={navigationLayout} navigationLabels={navigationLabels} PostArticleRenderer={PostArticleRenderer} callsAvailable={callsAvailable}>
+      <EngineTestWrapper router={router} personId={personId} routes={routes} postPresentation={postPresentation} navigation={navigation} navigationLayout={navigationLayout} navigationLabels={navigationLabels} PostArticleRenderer={PostArticleRenderer} callsAvailable={callsAvailable} messagesPresentation={messagesPresentation}>
         {children}
       </EngineTestWrapper>
     ),

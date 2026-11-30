@@ -1,4 +1,4 @@
-// Dupliqué de socle/packages/agent-features/src/features/messagerie/messagerie-dock.ts @ ad2e7fdc2 — adaptations : aucune (copie textuelle) ; en-tête de provenance ; CC-5 : clé de destination contextuelle `contexte:` (`contextualConversationKey`, jamais lue par `parseKey`).
+// Dupliqué de socle/packages/agent-features/src/features/messagerie/messagerie-dock.ts @ ad2e7fdc2 — adaptations : aucune (copie textuelle) ; en-tête de provenance ; CC-5 : clé de destination contextuelle `contexte:` (`contextualConversationKey`, jamais lue par `parseKey`). ; Messages dans la coque (30/11/2026) : `initialDockState({ open })` et `parseDock(raw, initial)` — l'état de départ, quand rien n'est mémorisé, peut être la carte rétractée (Messages hébergé par la coque de l'application).
 /**
  * messagerie-dock — l'ÉTAT de la messagerie, hors React.
  *
@@ -200,12 +200,20 @@ export interface DockState {
 	media: MediaDraftsState
 }
 
-export function initialDockState(): DockState {
+/**
+ * L'état de départ, quand rien n'est mémorisé.
+ *
+ * `open` (défaut `true`) : une application qui héberge Messages dans sa coque
+ * (présentation `"workspace"`) part la carte RÉTRACTÉE — la « pilule » : la page
+ * Messages est la messagerie, la carte n'en est que l'accès rapide. Un geste
+ * de la personne (déplier, ouvrir une conversation) est ensuite mémorisé.
+ */
+export function initialDockState(options: { open?: boolean } = {}): DockState {
 	// Dépliée d'emblée : la carte occupe une cellule qui lui est RÉSERVÉE dans
 	// l'en-tête d'iRéseau, elle ne recouvre rien. Le repli n'a plus de raison
 	// d'être le défaut — il l'était du temps où la carte flottait sur le contenu.
 	return {
-		open: true,
+		open: options.open !== false,
 		floating: false,
 		view: { kind: "list" },
 		drafts: {},
@@ -432,16 +440,19 @@ export function serializeDock(state: DockState): string {
  * Relit un état persisté. TOUT échec rend l'état initial, sans jamais lever :
  * une messagerie qui refuse de s'afficher parce qu'une clé de session a mal
  * vieilli serait pire que la messagerie vide.
+ *
+ * `initial` : l'état rendu quand rien de lisible n'est mémorisé (défaut :
+ * `initialDockState()`, carte dépliée ; rétractée pour Messages hébergé).
  */
-export function parseDock(raw: string | null | undefined): DockState {
+export function parseDock(raw: string | null | undefined, initial: DockState = initialDockState()): DockState {
 	if (raw === null || raw === undefined || raw.length === 0) {
-		return initialDockState()
+		return initial
 	}
 	try {
 		const parsed = JSON.parse(raw) as unknown
-		if (typeof parsed !== "object" || parsed === null) return initialDockState()
+		if (typeof parsed !== "object" || parsed === null) return initial
 		const record = parsed as Record<string, unknown>
-		if (record.v !== SERIAL_VERSION) return initialDockState()
+		if (record.v !== SERIAL_VERSION) return initial
 
 		// Une vue abîmée retombe sur la LISTE : c'est le seul état qui ne
 		// dépende de rien d'autre, donc le seul qui ne puisse pas mentir.
@@ -490,6 +501,6 @@ export function parseDock(raw: string | null | undefined): DockState {
 			media,
 		}
 	} catch {
-		return initialDockState()
+		return initial
 	}
 }

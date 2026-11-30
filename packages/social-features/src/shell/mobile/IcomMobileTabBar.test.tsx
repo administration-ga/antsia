@@ -95,3 +95,16 @@ describe("IcomMobileTabBar", () => {
     expect(barre.className).toContain(MOBILE_ONLY_CLASS)
   })
 })
+
+describe("IcomMobileTabBar — Messages hébergé par la coque de l'application (« workspace »)", () => {
+  it("aucune barre iCom : la coque de l'application garde la sienne", () => {
+    const view = renderWithEngine(<IcomMobileTabBar active="ichat" badges={{ unreadMessages: 2 }} />, { messagesPresentation: "workspace" })
+    expect(screen.queryByRole("navigation")).toBeNull()
+    expect(view.container.querySelector("[data-icom-mobile-nav]")).toBeNull()
+  })
+
+  it("la présentation « bricks » déclarée garde la barre historique", () => {
+    renderWithEngine(<IcomMobileTabBar active="ichat" badges={{}} />, { messagesPresentation: "bricks" })
+    expect(screen.getByRole("group", { name: "Sous-menus iCom" })).toBeTruthy()
+  })
+})
