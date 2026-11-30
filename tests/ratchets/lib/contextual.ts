@@ -34,7 +34,7 @@ export function registryEntries(file: string, text: string): RegistryEntry[] {
   const source = parseSource(file, text)
   const literal = topLevelInitializer(source, "CONTEXTUAL_REGISTRY")
   if (!literal || !ts.isObjectLiteralExpression(literal)) return []
-  const owners: Readonly<Record<string, string>> = { diasporaServiceRequest: "DIASPORA_CONVERSATION_CONTEXTS", diasporaMentoring: "DIASPORA_CONVERSATION_CONTEXTS", diasporaJobApplication: "DIASPORA_CONVERSATION_CONTEXTS", professionalCollaboration: "PROFESSIONAL_CONVERSATION_CONTEXTS" }
+  const owners: Readonly<Record<string, string>> = { diasporaServiceRequest: "DIASPORA_CONVERSATION_CONTEXTS", diasporaMentoring: "DIASPORA_CONVERSATION_CONTEXTS", diasporaJobApplication: "DIASPORA_CONVERSATION_CONTEXTS", diasporaPageContact: "DIASPORA_CONVERSATION_CONTEXTS", professionalCollaboration: "PROFESSIONAL_CONVERSATION_CONTEXTS" }
   return literal.properties.flatMap((property): RegistryEntry[] => {
     if (!ts.isPropertyAssignment(property)) return [{ kind: "<opaque>", value: "other", line: lineOf(source, property.getStart(source)) }]
     const kind = property.name.getText(source).replace(/["']/g, "")

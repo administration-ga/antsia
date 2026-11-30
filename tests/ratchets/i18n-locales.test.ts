@@ -25,7 +25,8 @@ function loadNamespaceSets(): Map<string, Map<string, Catalog>> {
   return roots
 }
 
-const interpolations = (text: string) => [...text.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)].map((match) => match[1]).sort()
+/** Les variables d'une phrase, format compris (antsia#187 : `{{name, de}}` porte la variable `name`). */
+const interpolations = (text: string) => [...text.matchAll(/\{\{\s*([\w.]+)\s*(?:,[^}]*)?\}\}/g)].map((match) => match[1]).sort()
 
 describe("i18n-locales — fr et en portent les mêmes clés, les mêmes variables", () => {
   const sets = loadNamespaceSets()

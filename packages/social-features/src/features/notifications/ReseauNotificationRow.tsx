@@ -21,7 +21,7 @@
 
 import { COMPACT_SOCIAL_ACTION_STYLE } from "../social-action-style"
 import { Avatar } from "../reseau-personnel/Avatar"
-import { BadgeCheck, Bell, Calendar, Heart, Image, MessageCircle, Phone, ShieldCheck, ShoppingBag, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
+import { BadgeCheck, Bell, Calendar, Heart, Image, Megaphone, MessageCircle, Phone, ShieldCheck, ShoppingBag, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
 import { useViewerTimeZone } from "@antsia/api/viewer-preferences"
 import { api } from "@antsia/api/engine"
 import type { Id } from "@antsia/api/engine"
@@ -90,6 +90,10 @@ function notificationMarker(kind: string): { icon: LucideIcon; background: strin
 	if (kind.startsWith("commerce_") || kind === "commercial_contact") return { icon: ShoppingBag, background: "var(--role-commerce-fill, var(--primary-fill))", color: "var(--role-commerce-on, var(--on-fill))" }
 	if (kind === "call_missed" || kind === "voicemail_left") return { icon: Phone, background: "var(--role-message-fill, var(--primary-fill))", color: "var(--role-message-on, var(--on-fill))" }
 	if (kind === "album_published" || kind === "page_post") return { icon: Image, background: "var(--primary-fill)", color: "var(--primary-fill-on, var(--on-fill))" }
+	// AS-09 (antsia#179) : l'annonce d'une association à ses adhérents.
+	if (kind === "association_announcement") return { icon: Megaphone, background: "var(--role-social-fill, var(--primary-fill))", color: "var(--role-social-on, var(--on-fill))" }
+	// AS-10 (antsia#184) : la place de la personne dans l'équipe d'une page.
+	if (kind === "page_role_changed") return { icon: Users, background: "var(--role-social-fill, var(--primary-fill))", color: "var(--role-social-on, var(--on-fill))" }
 	if (kind === "badge_changed" || kind === "attestation_verified") return { icon: BadgeCheck, background: "var(--role-success-fill, var(--success-fill))", color: "var(--role-success-on, var(--on-fill))" }
 	return { icon: Bell, background: "var(--muted)", color: "var(--foreground)" }
 }
@@ -132,7 +136,7 @@ export function NotificationRow({
 	// A system notice must not turn a projected actor into its apparent
 	// author. In particular, page posts keep the page voice, and moderation
 	// notices never acquire a moderator portrait from an incidental actor.
-	const systemVoice = ["page_post", "moderation_decision", "report_received", "report_decided", "membership_changed", "badge_changed", "file_withheld", "association_event_reminder", "association_event_cancelled", "association_event_seat_confirmed", "page_signatory_invite", "page_claim_decided", "attestation_verified", "attestation_not_confirmed"].includes(item.kind) || item.kind.startsWith("commerce_")
+	const systemVoice = ["page_post", "moderation_decision", "report_received", "report_decided", "membership_changed", "badge_changed", "file_withheld", "association_event_reminder", "association_event_cancelled", "association_event_seat_confirmed", "page_signatory_invite", "page_claim_decided", "association_announcement", "attestation_verified", "attestation_not_confirmed"].includes(item.kind) || item.kind.startsWith("commerce_")
 	const actorName = item.actor?.displayName?.trim() || ""
 	const displayName = item.page?.name.trim() || (!systemVoice && actorName && sentence.includes(actorName) ? actorName : "")
 	const nameAt = displayName.length > 0 ? sentence.indexOf(displayName) : -1

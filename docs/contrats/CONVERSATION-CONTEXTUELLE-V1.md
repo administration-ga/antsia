@@ -90,6 +90,13 @@ relues avant CC-2, parce que P16 révise en ce moment les modules commerce.
 | `diasporaMentoring` (DG-024c) | `mentoringRequests` | `menteePersonId` | `mentorPersonId` | personne | à l'acceptation (`accepted`) | `closed`, y compris une clôture système (profil retiré, retrait par la modération) |
 | `diasporaJobApplication` (DG-025) | `jobApplications` | `candidatePersonId` | page `pageId`, c'est-à-dire ses signataires vivants | page | à la présélection (`shortlisted`) | `not_selected`, `withdrawn` ; cas de l'offre close : voir D6 |
 
+**Natures ajoutées par la procédure fermée (§10.5).** `professionalCollaboration` (MP09, moteur) et,
+le 30/11/2026, `diasporaPageContact` ([ADR-0046](../adr/0046-prise-de-contact-avec-une-page.md),
+antsia#178) : objet `pageContacts` de la tranche DIASPORA.GA, côté demandeur `requesterPersonId`,
+côté répondant la page `pageId` (ses signataires vivants, voix de page), ouverture à l'acceptation par
+l'équipe (`accepted`), texte seul et sans appel, fermeture à la clôture par un côté (`closed`) ; une
+prise de contact demandée, déclinée ou retirée avant l'acceptation n'ouvre jamais de conversation.
+
 Deux natures sont réservées et **refusées par le validateur V1** :
 - `commerceJobApplication` : P15, ANTSIA × PRO.GA (D11) ;
 - `shopContact` : P10, voie de convergence décrite au §11.4.

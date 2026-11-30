@@ -46,6 +46,8 @@ export const HOOKED_SOURCES: Readonly<Record<ContextualKind, { files: readonly s
   diasporaServiceRequest: { files: ["convex/modules/diaspora/serviceRequests.ts"], openOnInsert: "serviceRequests" },
   diasporaMentoring: { files: ["convex/modules/diaspora/mentoring.ts", "convex/modules/diaspora/moderationTargets.ts"], openOnInsert: null },
   diasporaJobApplication: { files: ["convex/modules/diaspora/jobs.ts", "convex/modules/diaspora/moderationTargets.ts"], openOnInsert: null },
+  // IM-06 : la prise de contact s'ouvre à l'acceptation par l'équipe (jamais à la création) ; chaque geste qui écrit son état appelle son crochet.
+  diasporaPageContact: { files: ["convex/modules/diaspora/pageContacts.ts"], openOnInsert: null },
 }
 
 /** Resynchronisations planifiées admises comme équivalent d'un crochet : référence → fichier qui la définit. */

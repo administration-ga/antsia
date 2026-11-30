@@ -6,6 +6,8 @@
  * Les trois natures V1 sont branchées sur les résolveurs livrés par la tranche DIASPORA.GA
  * (CC-3a, `convex/modules/diaspora/conversationContexts.ts`, `DIASPORA_CONVERSATION_CONTEXTS`).
  * MP09 ajoute la collaboration professionnelle via son résolveur propre, sous la même politique fermée.
+ * IM-06 (procédure fermée § 10.5, ADR-0046) ajoute la prise de contact avec une page de DIASPORA.GA
+ * (`diasporaPageContact`), branchée sur le résolveur de la même tranche, fermée par défaut par réseau.
  * Une entrée enregistrée rend OBLIGATOIRES les crochets de sa nature dans les transitions de la
  * tranche (cliquet `contextual-hooks`).
  *
@@ -33,4 +35,5 @@ export const CONTEXTUAL_REGISTRY: ContextualRegistry = {
   diasporaMentoring: DIASPORA_CONVERSATION_CONTEXTS.diasporaMentoring,
   diasporaJobApplication: DIASPORA_CONVERSATION_CONTEXTS.diasporaJobApplication,
   professionalCollaboration: PROFESSIONAL_CONVERSATION_CONTEXTS.professionalCollaboration,
+  diasporaPageContact: DIASPORA_CONVERSATION_CONTEXTS.diasporaPageContact,
 }

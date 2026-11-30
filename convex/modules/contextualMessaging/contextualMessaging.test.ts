@@ -752,7 +752,7 @@ describe("CC-2b — export et effacement", () => {
   })
 
   it("N40 / N42 : le fil suit son objet ; messages des deux côtés, états personnels et états de modération suivent le fil", () => {
-    expect(DATA_TABLE_POLICIES.contextualThreads).toEqual({ owners: [], parents: ["serviceRequestId", "mentoringRequestId", "jobApplicationId", "professionalCollaborationId"] })
+    expect(DATA_TABLE_POLICIES.contextualThreads).toEqual({ owners: [], parents: ["serviceRequestId", "mentoringRequestId", "jobApplicationId", "professionalCollaborationId", "pageContactId"] })
     expect(DATA_TABLE_POLICIES.contextualMessages?.parents).toEqual(["threadId"])
     expect(DATA_TABLE_POLICIES.contextualPersonStates?.parents).toEqual(["threadId"])
     expect(DATA_TABLE_POLICIES.moderationContentStates?.parents).toContain("targetId")
@@ -808,6 +808,8 @@ describe("CC-2b — politique, listes, non-régression", () => {
       { kind: "diasporaMentoring", enabled: false, updatedAt: null },
       { kind: "diasporaJobApplication", enabled: false, updatedAt: null },
       { kind: "professionalCollaboration", enabled: false, updatedAt: null },
+      // IM-06 (ADR-0046) : la prise de contact avec une page, fermée par défaut comme les autres natures.
+      { kind: "diasporaPageContact", enabled: false, updatedAt: null },
     ])
     const audit = await f.t.run(async (ctx) => (await ctx.db.query("engineAudit").take(100)).filter((row) => row.action === "contextual.policy_set"))
     expect(audit).toHaveLength(1)

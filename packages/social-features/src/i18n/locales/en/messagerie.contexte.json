@@ -5,7 +5,8 @@
       "diasporaServiceRequest": "Service request",
       "diasporaMentoring": "Mentoring",
       "diasporaJobApplication": "Job application",
-      "professionalCollaboration": "Professional collaboration"
+      "professionalCollaboration": "Professional collaboration",
+      "diasporaPageContact": "Page contact"
     },
     "roles": {
       "diasporaServiceRequest": {
@@ -23,13 +24,18 @@
       "professionalCollaboration": {
         "requester": "Initiator",
         "responder": "Partner"
+      },
+      "diasporaPageContact": {
+        "requester": "Member",
+        "responder": "Page"
       }
     },
     "openObject": {
       "diasporaServiceRequest": "View the request",
       "diasporaMentoring": "View the mentoring",
       "diasporaJobApplication": "View the application",
-      "professionalCollaboration": "View collaboration"
+      "professionalCollaboration": "View collaboration",
+      "diasporaPageContact": "View the contact request"
     },
     "counterpart": {
       "person": "Member whose profile was withdrawn",

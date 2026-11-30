@@ -5,7 +5,8 @@
       "diasporaServiceRequest": "Demande de service",
       "diasporaMentoring": "Mentorat",
       "diasporaJobApplication": "Candidature",
-      "professionalCollaboration": "Collaboration professionnelle"
+      "professionalCollaboration": "Collaboration professionnelle",
+      "diasporaPageContact": "Prise de contact"
     },
     "roles": {
       "diasporaServiceRequest": {
@@ -23,13 +24,18 @@
       "professionalCollaboration": {
         "requester": "Initiateur",
         "responder": "Partenaire"
+      },
+      "diasporaPageContact": {
+        "requester": "Membre",
+        "responder": "Page"
       }
     },
     "openObject": {
       "diasporaServiceRequest": "Voir la demande",
       "diasporaMentoring": "Voir le mentorat",
       "diasporaJobApplication": "Voir la candidature",
-      "professionalCollaboration": "Voir la collaboration"
+      "professionalCollaboration": "Voir la collaboration",
+      "diasporaPageContact": "Voir la prise de contact"
     },
     "counterpart": {
       "person": "Membre au profil retiré",
@@ -56,7 +62,7 @@
     },
     "voice": {
       "page": "Vous écrivez au nom de la page : {{counterpart}} voit la page, jamais votre nom.",
-      "facingPage": "Vous échangez avec l'équipe de {{page}}, qui vous répond d'une seule voix.",
+      "facingPage": "Vous échangez avec l’équipe {{page, de}}, qui vous répond d’une seule voix.",
       "person": "Vous écrivez sous votre nom publié."
     },
     "unavailable": "Cette conversation n'est pas disponible.",

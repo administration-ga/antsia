@@ -7,6 +7,8 @@
  * à thème, découvrables dans leur réseau, ouverts à l'adhésion. Ni les uns ni
  * les autres n'appartiennent à une organisation : des personnes, dans un réseau.
  */
+import type { ActiveMembershipStatus } from "./membership"
+import type { NetworkSlice } from "./network"
 import { DomainViolation } from "./violation"
 
 export const THEMATIC_GROUP_NAME_MIN_LENGTH = 3
@@ -136,4 +138,27 @@ export function nextThematicGroupRulesVersion(current: number | undefined): numb
  */
 export function assertThematicGroupRulesAccepted(input: { rulesVersion: number | null; acceptedRulesVersion: number | undefined }): void {
   if (input.rulesVersion !== null && input.acceptedRulesVersion !== input.rulesVersion) throw new DomainViolation("GROUP_RULES_NOT_ACCEPTED")
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Statut minimal de création, par réseau (DS-09, antsia#177)
+// ═══════════════════════════════════════════════════════════════
+
+/** Le statut minimal de création d'un groupe dans un réseau sans tranche (la racine ANTSIA comprise). */
+export const THEMATIC_GROUP_CREATE_MIN_STATUS_DEFAULT: ActiveMembershipStatus = "declaree"
+
+/**
+ * Le statut minimal de création propre à un réseau gouverné par une tranche (`networks.managedBy`).
+ * DIASPORA.GA : au pilote, seuls les membres VÉRIFIÉS créent un groupe thématique ouvert (décision 3
+ * du plan 07 de DIASPORA.GA, appliquée par accord du propriétaire) ; l'ouverture aux membres déclarés
+ * viendra après mesure, et après la modération par pays. Le groupe d'adhérents d'une association
+ * n'en dépend pas : il naît de la page, par un administrateur vivant.
+ */
+export const THEMATIC_GROUP_CREATE_MIN_STATUS_BY_SLICE: Readonly<Record<NetworkSlice, ActiveMembershipStatus>> = {
+  diaspora: "verifiee",
+}
+
+/** Le statut minimal pour créer un groupe dans un réseau, selon la tranche qui le gouverne (aucune : la valeur par défaut). */
+export function thematicGroupCreateMinStatus(managedBy: NetworkSlice | null | undefined): ActiveMembershipStatus {
+  return managedBy ? THEMATIC_GROUP_CREATE_MIN_STATUS_BY_SLICE[managedBy] : THEMATIC_GROUP_CREATE_MIN_STATUS_DEFAULT
 }

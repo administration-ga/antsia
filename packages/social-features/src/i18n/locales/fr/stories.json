@@ -18,7 +18,7 @@
     },
     "tile": {
       "own": "Votre actu",
-      "author": "Actus de {{name}}",
+      "author": "Actus {{name, de}}",
       "storyCount_one": "{{count}} actu",
       "storyCount_other": "{{count}} actus",
       "unseenCount_one": "{{count}} non vue",
@@ -31,8 +31,8 @@
   },
   "storiesViewer": {
     "label": {
-      "direct": "Conférence de {{host}} : {{title}}",
-      "stories": "Actus de {{name}}"
+      "direct": "Conférence {{host, de}} : {{title}}",
+      "stories": "Actus {{name, de}}"
     }
   },
   "storyCreate": {
@@ -90,7 +90,7 @@
       "text": "Demandez un export MP4 à son auteur, ou glissez vers l'écran suivant."
     },
     "backToFeed": "Revenir au fil",
-    "imageAlt": "Actu de {{name}}",
+    "imageAlt": "Actu {{name, de}}",
     "play": "Lire la vidéo",
     "playbackControls": "Lecture des Stories",
     "previous": "Précédente",

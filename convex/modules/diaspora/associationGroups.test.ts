@@ -280,7 +280,10 @@ describe("groupes privés d'association DIASPORA.GA", () => {
     const serialized = JSON.stringify(mine)
     for (const privateValue of [f.admin.personId, f.reader.personId, f.reader.handle, "personId", "authorPersonId", "handle", "networkId", "groupId"]) expect(serialized).not.toContain(privateValue)
     expect((await privatePosts(f, f.admin, groupId)).items.map((post) => post.postId)).toEqual([published.postId])
-    expect((await wall(f, f.reader, groupId)).items.map((post) => post._id)).toEqual([published.postId])
+    // antsia#182 : le mur sert à son auteur sa publication en relecture (marquée), jamais aux autres membres.
+    expect((await wall(f, f.reader, groupId)).items.map((post) => post._id)).toEqual([pending.postId, published.postId])
+    expect((await wall(f, f.reader, groupId)).items.find((post) => post._id === pending.postId)?.moderation).toBe("pending_review")
+    expect((await wall(f, f.admin, groupId)).items.map((post) => post._id)).toEqual([published.postId])
     expect(await codeOf(privatePosts(f, f.outsider, groupId))).toBe("notFound")
     await f.reader.as.mutation(POSTS.remove, { networkId: f.networkId, postId: pending.postId })
     expect((await privatePosts(f, f.reader, groupId)).items.map((post) => post.postId)).toEqual([published.postId])

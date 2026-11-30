@@ -38,7 +38,7 @@ vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error }
 import { ProfileOverflowMenu } from "./ProfileOverflowMenu"
 
 const TARGET = "persons_awa" as Id<"persons">
-const trigger = () => screen.getByRole("button", { name: "Autres actions sur le profil de Awa NDONG" })
+const trigger = () => screen.getByRole("button", { name: "Autres actions sur le profil d’Awa NDONG" })
 
 function show() {
   const router = memoryRouter()
@@ -64,7 +64,7 @@ describe("ProfileOverflowMenu — ce qu'il propose", () => {
   it("ouvre le menu, focus sur la première entrée : sourdine, blocage, puis le signalement en dernier", () => {
     show()
     fireEvent.click(trigger())
-    const menu = screen.getByRole("menu", { name: "Actions sur le profil de Awa NDONG" })
+    const menu = screen.getByRole("menu", { name: "Actions sur le profil d’Awa NDONG" })
     const items = within(menu).getAllByRole("menuitem")
     expect(items.map((item) => item.querySelector(".pp-of-label")?.textContent)).toEqual(["Mettre en sourdine", "Bloquer @awa", "Signaler le profil"])
     expect(document.activeElement).toBe(items[0])
@@ -95,7 +95,7 @@ describe("ProfileOverflowMenu — les gestes", () => {
     fireEvent.click(trigger())
     await act(async () => { fireEvent.click(screen.getAllByRole("menuitem")[0]!) })
     expect(mocks.mutations["modules/marks/marks:muteAuthor"]).toHaveBeenCalledExactlyOnceWith({ networkId: TEST_NETWORK_ID, targetPersonId: TARGET })
-    expect(mocks.success).toHaveBeenCalledWith("Les publications de Awa NDONG ne s'affichent plus dans votre fil.")
+    expect(mocks.success).toHaveBeenCalledWith("Les publications d’Awa NDONG ne s’affichent plus dans votre fil.")
   })
 
   it("réactive par le moteur", async () => {

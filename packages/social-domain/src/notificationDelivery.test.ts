@@ -16,6 +16,10 @@ describe("livraison neutre", () => {
     // PG-01 : la décision sur une revendication est une issue de vérification ; l'invitation à signer, un geste social.
     expect(notificationCategory("page_claim_decided")).toBe("network")
     expect(notificationCategory("page_signatory_invite")).toBe("social")
+    // AS-10 (antsia#184) : le changement de rôle dans l'équipe d'une page suit la place de la personne.
+    expect(notificationCategory("page_role_changed")).toBe("network")
+    // AS-09 (antsia#179) : l'annonce d'une association suit l'activité sociale (aucune catégorie propre sans décision).
+    expect(notificationCategory("association_announcement")).toBe("social")
   })
   it("borne et localise seulement un compteur", () => {
     expect(neutralNotificationMessage("fr", 1)).toContain("1 nouvelle notification")

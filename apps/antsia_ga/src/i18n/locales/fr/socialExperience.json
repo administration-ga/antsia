@@ -20,7 +20,7 @@
   "failed": "Les médias sont indisponibles. Réessayez ou revenez à Explorer.",
   "retry": "Réessayer",
   "end": "Vous avez vu tous les médias accessibles dans cette sélection.",
-  "open": "Ouvrir la publication de {{name}}",
+  "open": "Ouvrir la publication {{name, de}}",
   "video": "Vidéo",
   "image": "Photo",
   "list": "Vue liste",

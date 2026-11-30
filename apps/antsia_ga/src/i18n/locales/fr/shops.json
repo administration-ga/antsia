@@ -164,7 +164,7 @@
   },
   "catalog": {
     "title": "Catalogue",
-    "namedTitle": "Le catalogue de {{name}}",
+    "namedTitle": "Le catalogue {{name, de}}",
     "descriptionMeta": "Découvrez les produits et services publiés par cette activité.",
     "offerTitle": "Produit ou service",
     "unavailableTitle": "Offre indisponible",
@@ -726,7 +726,7 @@
   },
   "publicStorefront": {
     "title": "{{name}} · Boutique",
-    "descriptionFallback": "Découvrez la présentation de {{name}}.",
+    "descriptionFallback": "Découvrez la présentation {{name, de}}.",
     "unavailableTitle": "Vitrine indisponible",
     "unavailableBody": "Cette vitrine n’est pas disponible à la lecture sans compte.",
     "origin": "Publié dans {{name}}",
@@ -779,14 +779,14 @@
       "buy": "Acheter",
       "view": "Voir l’offre"
     },
-    "models": "Modèles de {{title}}",
+    "models": "Modèles {{title, de}}",
     "actionLabel": "{{action}} : {{title}}"
   },
   "nav": {
     "myShop": "Ma boutique"
   },
   "food": {
-    "namedMenu": "Le menu de {{name}}",
+    "namedMenu": "Le menu {{name, de}}",
     "backToMenu": "Revenir au menu",
     "menu": "Menu",
     "seeMenu": "Voir le menu",

@@ -612,7 +612,8 @@
       "diasporaServiceRequest": "Service requests (DIASPORA.GA)",
       "diasporaMentoring": "Accepted mentorships (DIASPORA.GA)",
       "diasporaJobApplication": "Shortlisted applications (DIASPORA.GA)",
-      "professionalCollaboration": "Professional collaboration"
+      "professionalCollaboration": "Professional collaboration",
+      "diasporaPageContact": "Page contact requests (DIASPORA.GA)"
     }
   },
   "paymentPolicy": {

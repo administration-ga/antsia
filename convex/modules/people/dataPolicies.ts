@@ -74,7 +74,7 @@ export const DATA_TABLE_POLICIES: Record<string, { shared?: boolean; owners?: re
   // un message en voix de personne est à son auteur, en voix de page il reste à la page (le
   // signataire n'en est qu'une référence d'audit, anonymisée) ; l'état personnel suit la personne
   // et son fil ; la politique est une configuration.
-  contextualThreads: {owners: [], parents: ["serviceRequestId", "mentoringRequestId", "jobApplicationId", "professionalCollaborationId"]},
+  contextualThreads: {owners: [], parents: ["serviceRequestId", "mentoringRequestId", "jobApplicationId", "professionalCollaborationId", "pageContactId"]},
   contextualMessages: {owners: ["authorPersonId"], parents: ["threadId"]},
   contextualPersonStates: {owners: ["personId"], parents: ["threadId"]},
   contextualPolicies: {shared: true},
@@ -206,6 +206,10 @@ export const DATA_TABLE_POLICIES: Record<string, { shared?: boolean; owners?: re
   // Demandes DIASPORA.GA : au demandeur ; propositions et rendez-vous suivent leur demande
   // (le signataire auteur parle pour la page : référence anonymisée à son effacement).
   serviceRequests: {owners: ["requesterPersonId"]},
+  // IM-06 : la prise de contact avec une page est au DEMANDEUR (sa conversation la suit) ; le réglage
+  // d'accueil est un réglage de PAGE, sans référence personnelle (aucun signataire nommé n'est gardé).
+  pageContacts: {owners: ["requesterPersonId"]},
+  pageContactSettings: {shared: true},
   serviceProposals: {owners: [], parents: ["requestId"]},
   serviceBookings: {parents: ["requestId"]},
   // DG-016 : avis personnel, réponse au nom de la page ; les dépendances suivent

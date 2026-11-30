@@ -26,6 +26,8 @@ import {
   contextualKey,
   type ContextualKind,
   contextualPolicyOpen,
+  type ContextualReferenceField,
+  contextualReferencesConsistent,
   type ContextualSide,
   contextualViewerSide,
   type ContextualVoice,
@@ -79,22 +81,29 @@ function readOnlyCtx(ctx: Pick<QueryCtx, "db">): ResolverCtx {
 // Objet ouvrant et résolveur
 // ═══════════════════════════════════════════════════════════════
 
+/** Les colonnes de référence d'un fil (une par nature ; exactement une renseignée). */
+type ThreadReferenceColumns = Pick<Doc<"contextualThreads">, ContextualReferenceField>
+
 /** La référence typée de l'objet d'un fil ; `null` si les colonnes ne sont pas celles de sa nature. */
-export function objectRefOf(thread: Pick<Doc<"contextualThreads">, "kind" | "serviceRequestId" | "mentoringRequestId" | "jobApplicationId" | "professionalCollaborationId">): ContextualObjectRef | null {
+export function objectRefOf(thread: Pick<Doc<"contextualThreads">, "kind" | ContextualReferenceField>): ContextualObjectRef | null {
+  // Exactement une colonne renseignée, celle de la nature (règle pure du domaine, §3.2).
+  if (!contextualReferencesConsistent(thread.kind, thread)) return null
   switch (thread.kind) {
     case "diasporaServiceRequest":
-      return thread.serviceRequestId !== undefined && thread.mentoringRequestId === undefined && thread.jobApplicationId === undefined && thread.professionalCollaborationId === undefined ? { kind: "diasporaServiceRequest", id: thread.serviceRequestId } : null
+      return thread.serviceRequestId !== undefined ? { kind: "diasporaServiceRequest", id: thread.serviceRequestId } : null
     case "diasporaMentoring":
-      return thread.mentoringRequestId !== undefined && thread.serviceRequestId === undefined && thread.jobApplicationId === undefined && thread.professionalCollaborationId === undefined ? { kind: "diasporaMentoring", id: thread.mentoringRequestId } : null
+      return thread.mentoringRequestId !== undefined ? { kind: "diasporaMentoring", id: thread.mentoringRequestId } : null
     case "diasporaJobApplication":
-      return thread.jobApplicationId !== undefined && thread.serviceRequestId === undefined && thread.mentoringRequestId === undefined && thread.professionalCollaborationId === undefined ? { kind: "diasporaJobApplication", id: thread.jobApplicationId } : null
+      return thread.jobApplicationId !== undefined ? { kind: "diasporaJobApplication", id: thread.jobApplicationId } : null
     case "professionalCollaboration":
-      return thread.professionalCollaborationId !== undefined && thread.serviceRequestId === undefined && thread.mentoringRequestId === undefined && thread.jobApplicationId === undefined ? { kind: "professionalCollaboration", id: thread.professionalCollaborationId } : null
+      return thread.professionalCollaborationId !== undefined ? { kind: "professionalCollaboration", id: thread.professionalCollaborationId } : null
+    case "diasporaPageContact":
+      return thread.pageContactId !== undefined ? { kind: "diasporaPageContact", id: thread.pageContactId } : null
   }
 }
 
 /** Les colonnes de référence d'un objet, telles qu'un fil les porte (exactement une). */
-export function referenceColumnsOf(ref: ContextualObjectRef): Pick<Doc<"contextualThreads">, "serviceRequestId" | "mentoringRequestId" | "jobApplicationId" | "professionalCollaborationId"> {
+export function referenceColumnsOf(ref: ContextualObjectRef): ThreadReferenceColumns {
   switch (ref.kind) {
     case "diasporaServiceRequest":
       return { serviceRequestId: ref.id }
@@ -104,6 +113,8 @@ export function referenceColumnsOf(ref: ContextualObjectRef): Pick<Doc<"contextu
       return { jobApplicationId: ref.id }
     case "professionalCollaboration":
       return { professionalCollaborationId: ref.id }
+    case "diasporaPageContact":
+      return { pageContactId: ref.id }
   }
 }
 
@@ -139,6 +150,10 @@ export async function loadContextualSnapshot(ctx: Pick<QueryCtx, "db">, ref: Con
       const resolver = registry.professionalCollaboration
       return resolver ? await resolver.load(reader, ref.id, now) : null
     }
+    case "diasporaPageContact": {
+      const resolver = registry.diasporaPageContact
+      return resolver ? await resolver.load(reader, ref.id, now) : null
+    }
   }
 }
 
@@ -162,6 +177,10 @@ export async function objectVisibleTo(ctx: Pick<QueryCtx, "db">, ref: Contextual
       const resolver = registry.professionalCollaboration
       return resolver ? await resolver.visibleTo(reader, ref.id, personId, now) : false
     }
+    case "diasporaPageContact": {
+      const resolver = registry.diasporaPageContact
+      return resolver ? await resolver.visibleTo(reader, ref.id, personId, now) : false
+    }
   }
 }
 
@@ -182,6 +201,10 @@ export function sliceTextRule(kind: ContextualKind, input: Omit<ContextualTextRu
     }
     case "professionalCollaboration": {
       const resolver = registry.professionalCollaboration
+      return resolver?.textRule ? resolver.textRule({ ...input, kind }) : { ok: true }
+    }
+    case "diasporaPageContact": {
+      const resolver = registry.diasporaPageContact
       return resolver?.textRule ? resolver.textRule({ ...input, kind }) : { ok: true }
     }
   }

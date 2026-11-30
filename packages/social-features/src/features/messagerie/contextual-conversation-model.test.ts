@@ -94,7 +94,7 @@ describe("voix : une page parle d'une seule voix (D3, N33)", () => {
   })
 
   it("dit la voix du lecteur : signataire au nom de la page, demandeur face à une page, personne", () => {
-    expect(contextualVoiceText(thread(), t)).toBe("Vous échangez avec l'équipe de Atelier Mbolo, qui vous répond d'une seule voix.")
+    expect(contextualVoiceText(thread(), t)).toBe("Vous échangez avec l’équipe d’Atelier Mbolo, qui vous répond d’une seule voix.")
     expect(contextualVoiceText(thread({ viewer: { side: "responder", voice: "page" }, counterpart: { kind: "person", label: BILAL } }), t)).toBe(
       "Vous écrivez au nom de la page : Bilal voit la page, jamais votre nom.",
     )

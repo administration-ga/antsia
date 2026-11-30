@@ -70,6 +70,9 @@ function emptyAnswer(query: string): QueryMock {
   switch (query) {
     case "myGroups":
       return ok({ items: [], truncated: false })
+    // DS-09 : par défaut, la règle de création du réseau admet le lecteur (ANTSIA, membre déclaré).
+    case "creationPolicy":
+      return ok({ canCreate: true, minStatus: "declaree" })
     case "listInviteCandidates":
     case "listTransferCandidates":
       return ok({ items: [], truncated: false })
@@ -97,6 +100,7 @@ vi.mock("@antsia/api/engine", () => ({
           paginateMyInvites: "paginateMyInvites",
           myGroups: "myGroups",
           discover: "discover",
+          creationPolicy: "creationPolicy",
           respondInvite: "respondInvite",
           join: "join",
           create: "create",
@@ -342,6 +346,29 @@ describe("GroupsPanel — l'annuaire (R-08)", () => {
   })
 })
 
+describe("GroupsPanel — « Créer un groupe » suit la règle du réseau (DS-09)", () => {
+  it("au statut requis : l'entrée est ouverte et déplie le formulaire", () => {
+    monter()
+    expect(mocks.queryCalls).toContainEqual(["creationPolicy", { networkId: TEST_NETWORK_ID }])
+    fireEvent.click(screen.getByRole("button", { name: "Créer un groupe" }))
+    expect(screen.getByRole("form", { name: "Créer un groupe" })).toBeTruthy()
+  })
+
+  it("sous le statut requis (vérifiée sur DIASPORA.GA) : l'entrée est fermée et dit sa raison", () => {
+    mocks.queries.creationPolicy = ok({ canCreate: false, minStatus: "verifiee" })
+    monter()
+    const button = screen.getByRole("button", { name: "Créer un groupe" }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(screen.getByText("Créer un groupe est réservé aux membres vérifiés de ce réseau.")).toBeTruthy()
+  })
+
+  it("règle en chargement : aucune entrée qui promet", () => {
+    mocks.queries.creationPolicy = { ...ok(undefined), isPending: true, fetchStatus: "fetching" }
+    monter()
+    expect(screen.queryByRole("button", { name: "Créer un groupe" })).toBeNull()
+  })
+})
+
 describe("GroupsPanel — la page d'un groupe (R-08)", () => {
   it("la fiche en panne n'est pas « plus accessible » : bandeau + Réessayer + retour", () => {
     mocks.queries.getGroup = err()
@@ -398,6 +425,16 @@ const FICHE_MEMBRE = {
   myAcceptedRulesVersion: null,
   canManage: false,
 }
+
+describe("GroupsPanel — désépingler cite l'épingle lue (antsia#182)", () => {
+  it("un modérateur désépingle en citant la publication épinglée qu'il voit", async () => {
+    mocks.queries.getGroup = ok({ ...FICHE_MEMBRE, myRole: "moderator", pinned: { _id: "post-epingle" } })
+    monter({ groupId: "g1" })
+
+    fireEvent.click(screen.getByRole("button", { name: "Dés-épingler" }))
+    await waitFor(() => expect(mocks.mutations.unpinGroupPost).toHaveBeenCalledWith({ networkId: TEST_NETWORK_ID, groupId: "g1", expectedPinnedPostId: "post-epingle" }))
+  })
+})
 
 describe("GroupsPanel — ouverture adressable (R-13)", () => {
   it("ouvrir une carte DEMANDE l'URL et ne bascule RIEN localement", () => {

@@ -58,7 +58,7 @@ describe("composerHeadingLabel", () => {
   it("page", () => {
     expect(
       composerHeadingLabel({ kind: "page", displayName: "Association X" }, t)
-    ).toBe("Publier en tant que Association X")
+    ).toBe("Publier en tant qu’Association X")
   })
 })
 
@@ -140,7 +140,7 @@ describe("composerSubmitLabel", () => {
   it("« Publier en tant que <nom> » au repos, en mode page", () => {
     expect(
       composerSubmitLabel({ kind: "page", displayName: "Association X" }, false, t)
-    ).toBe("Publier en tant que Association X")
+    ).toBe("Publier en tant qu’Association X")
   })
 })
 

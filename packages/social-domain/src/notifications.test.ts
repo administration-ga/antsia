@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { ASSOCIATION_EVENT_NOTICE_KINDS, isAssociationEventNoticeKind, isPageGovernanceNoticeKind, NOTIFICATION_KINDS, NOTIFICATION_SUBJECT_KINDS, notificationDedupKey, notificationResolutionPrefix, notificationSubjectKey, PAGE_GOVERNANCE_NOTICE_KINDS } from "./notifications"
+import { ASSOCIATION_EVENT_NOTICE_KINDS, isAssociationEventNoticeKind, isPageGovernanceNoticeKind, NOTIFICATION_KINDS, NOTIFICATION_SUBJECT_KINDS, notificationDedupKey, notificationResolutionPrefix, notificationSubjectKey, PAGE_GOVERNANCE_NOTICE_KINDS, pageRoleChangedDedupKey } from "./notifications"
 
 describe("cloche — clés de dédoublonnage et de résolution", () => {
   it("le sujet s'écrit `nature:identifiant`, l'absence `-`", () => {
@@ -74,6 +74,26 @@ describe("avis de gouvernance d'une page (PG-01)", () => {
     expect(notificationDedupKey("page_signatory_invite", { kind: "page", id: "p1" }, null)).toBe("page_signatory_invite|page:p1|-")
     expect(notificationDedupKey("page_claim_decided", { kind: "pageClaim", id: "c1" }, null)).toBe("page_claim_decided|pageClaim:c1|-")
     expect(notificationResolutionPrefix("page_signatory_invite", { kind: "page", id: "p1" })).toBe("page_signatory_invite|page:p1|")
+  })
+})
+
+describe("changement de rôle dans l'équipe d'une page (AS-10, antsia#184)", () => {
+  it("un genre du domaine commun, hors des avis de gouvernance (son acteur peut être nommé)", () => {
+    expect((NOTIFICATION_KINDS as readonly string[]).includes("page_role_changed")).toBe(true)
+    expect(isPageGovernanceNoticeKind("page_role_changed")).toBe(false)
+  })
+
+  it("une ligne par page, quel que soit l'auteur du geste : la clé ne porte jamais l'acteur", () => {
+    expect(pageRoleChangedDedupKey("p1")).toBe("page_role_changed|page:p1|-")
+    expect(pageRoleChangedDedupKey("p1")).toBe(notificationDedupKey("page_role_changed", { kind: "page", id: "p1" }, null))
+    expect(pageRoleChangedDedupKey("p1")).not.toBe(pageRoleChangedDedupKey("p2"))
+  })
+})
+
+describe("annonce d'une association à ses adhérents (AS-09, antsia#179)", () => {
+  it("un genre du domaine commun, sans acteur : la clé ne désigne que la publication annoncée", () => {
+    expect((NOTIFICATION_KINDS as readonly string[]).includes("association_announcement")).toBe(true)
+    expect(notificationDedupKey("association_announcement", { kind: "post", id: "post-1" }, null)).toBe("association_announcement|post:post-1|-")
   })
 })
 

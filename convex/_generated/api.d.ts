@@ -106,6 +106,7 @@ import type * as modules_contextualMessaging_tables from "../modules/contextualM
 import type * as modules_contextualMessaging_threads from "../modules/contextualMessaging/threads.js";
 import type * as modules_diaspora_arrivalKit from "../modules/diaspora/arrivalKit.js";
 import type * as modules_diaspora_arrivalKitTables from "../modules/diaspora/arrivalKitTables.js";
+import type * as modules_diaspora_associationAnnouncements from "../modules/diaspora/associationAnnouncements.js";
 import type * as modules_diaspora_associationEventRules from "../modules/diaspora/associationEventRules.js";
 import type * as modules_diaspora_associationGroups from "../modules/diaspora/associationGroups.js";
 import type * as modules_diaspora_associations from "../modules/diaspora/associations.js";
@@ -141,6 +142,8 @@ import type * as modules_diaspora_moderationTargets from "../modules/diaspora/mo
 import type * as modules_diaspora_mutualAid from "../modules/diaspora/mutualAid.js";
 import type * as modules_diaspora_mutualAidTables from "../modules/diaspora/mutualAidTables.js";
 import type * as modules_diaspora_networkSettings from "../modules/diaspora/networkSettings.js";
+import type * as modules_diaspora_pageContacts from "../modules/diaspora/pageContacts.js";
+import type * as modules_diaspora_pageContactsTables from "../modules/diaspora/pageContactsTables.js";
 import type * as modules_diaspora_pilotMetrics from "../modules/diaspora/pilotMetrics.js";
 import type * as modules_diaspora_pilotMetricsTables from "../modules/diaspora/pilotMetricsTables.js";
 import type * as modules_diaspora_profile from "../modules/diaspora/profile.js";
@@ -634,6 +637,7 @@ declare const fullApi: ApiFromModules<{
   "modules/contextualMessaging/threads": typeof modules_contextualMessaging_threads;
   "modules/diaspora/arrivalKit": typeof modules_diaspora_arrivalKit;
   "modules/diaspora/arrivalKitTables": typeof modules_diaspora_arrivalKitTables;
+  "modules/diaspora/associationAnnouncements": typeof modules_diaspora_associationAnnouncements;
   "modules/diaspora/associationEventRules": typeof modules_diaspora_associationEventRules;
   "modules/diaspora/associationGroups": typeof modules_diaspora_associationGroups;
   "modules/diaspora/associations": typeof modules_diaspora_associations;
@@ -669,6 +673,8 @@ declare const fullApi: ApiFromModules<{
   "modules/diaspora/mutualAid": typeof modules_diaspora_mutualAid;
   "modules/diaspora/mutualAidTables": typeof modules_diaspora_mutualAidTables;
   "modules/diaspora/networkSettings": typeof modules_diaspora_networkSettings;
+  "modules/diaspora/pageContacts": typeof modules_diaspora_pageContacts;
+  "modules/diaspora/pageContactsTables": typeof modules_diaspora_pageContactsTables;
   "modules/diaspora/pilotMetrics": typeof modules_diaspora_pilotMetrics;
   "modules/diaspora/pilotMetricsTables": typeof modules_diaspora_pilotMetricsTables;
   "modules/diaspora/profile": typeof modules_diaspora_profile;

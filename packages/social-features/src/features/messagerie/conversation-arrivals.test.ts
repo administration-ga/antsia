@@ -28,7 +28,7 @@ describe("arrivalAnnouncement (P18b, A04)", () => {
   it("un message reçu en bas, fil suivi, dit son auteur et son corps", () => {
     const messages = [...history, message("m3", { text: "On se voit à 10 h ?" })]
     expect(arrivalAnnouncement({ previous: { lastId: "m2" }, messages, selfId: ME, pinned: true, unseen: 0 }, t)).toBe(
-      "Nouveau message de Awa : On se voit à 10 h ?",
+      "Nouveau message d’Awa : On se voit à 10 h ?",
     )
     expect(arrivalAnnouncement({ previous: { lastId: "m2" }, messages, selfId: ME, pinned: true, unseen: 0 }, tEn)).toBe(
       "New message from Awa: On se voit à 10 h ?",
@@ -61,13 +61,13 @@ describe("arrivalAnnouncement (P18b, A04)", () => {
     expect(arrivalAnnouncement({ previous: { lastId: "m2" }, messages: many, selfId: ME, pinned: true, unseen: 0 }, t)).toBe("2 nouveaux messages")
     const piece = [...history, message("m3", { text: null, attachments: [{}] })]
     expect(arrivalAnnouncement({ previous: { lastId: "m2" }, messages: piece, selfId: ME, pinned: true, unseen: 0 }, t)).toBe(
-      "Nouveau message de Awa, avec une pièce jointe",
+      "Nouveau message d’Awa, avec une pièce jointe",
     )
   })
 
   it("un fil reçu vide annonce son premier message ; un repère disparu fait taire l'annonce", () => {
     expect(arrivalAnnouncement({ previous: { lastId: null }, messages: [message("m1")], selfId: ME, pinned: true, unseen: 0 }, t)).toBe(
-      "Nouveau message de Awa : Texte m1",
+      "Nouveau message d’Awa : Texte m1",
     )
     expect(arrivalAnnouncement({ previous: { lastId: "disparu" }, messages: [message("m9")], selfId: ME, pinned: true, unseen: 0 }, t)).toBeNull()
   })

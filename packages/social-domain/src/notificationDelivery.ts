@@ -24,7 +24,9 @@ export function notificationCategory(kind: NotificationKind | "call_incoming"): 
   if (kind === "moderation_decision" || kind === "report_received" || kind === "report_decided") return "moderation"
   if (kind === "file_withheld") return "files"
   // PG-01 : la décision sur une revendication de page est une issue de vérification, comme l'attestation.
-  if (["membership_changed", "badge_changed", "attestation_verified", "attestation_not_confirmed", "sponsorship_received", "sponsorship_withdrawn", "page_claim_decided"].includes(kind)) return "network"
+  // AS-10 (antsia#184) : un changement de rôle dans l'équipe d'une page change la place de la personne,
+  // comme l'adhésion ou le badge — couper l'activité « sociale » ne le tait pas.
+  if (["membership_changed", "badge_changed", "attestation_verified", "attestation_not_confirmed", "sponsorship_received", "sponsorship_withdrawn", "page_claim_decided", "page_role_changed"].includes(kind)) return "network"
   return "social"
 }
 

@@ -78,7 +78,7 @@ describe("PostCard (vérification)", () => {
     expect(trigger).toHaveTextContent("Partager")
     trigger.focus()
     fireEvent.click(trigger)
-    const dialog = await screen.findByRole("dialog", { name: "Partager la publication de Awa" })
+    const dialog = await screen.findByRole("dialog", { name: "Partager la publication d’Awa" })
     expect(within(dialog).getByRole("textbox", { name: "Lien de la publication" })).toHaveValue(new URL("/fil?post=posts_1", window.location.origin).href)
     expect(within(dialog).getByRole("button", { name: "Copier le lien" })).toBeInTheDocument()
     expect(within(dialog).queryByRole("button", { name: "Partager dans mon fil" })).toBeNull()
@@ -126,12 +126,12 @@ describe("PostCard (vérification)", () => {
       "Enregistrer",
       "Être averti des commentaires",
       "Masquer cette publication",
-      "Ne plus voir les publications de Awa",
+      "Ne plus voir les publications d’Awa",
       // PF-01 : bloquer l'auteur, une personne, avant « Signaler ».
       "Bloquer Awa",
       "Signaler",
     ])
-    fireEvent.click(screen.getByText("Ne plus voir les publications de Awa"))
+    fireEvent.click(screen.getByText("Ne plus voir les publications d’Awa"))
     await waitFor(() => expect(mocks.calls).toContainEqual({ ref: "muteAuthor", args: { networkId: TEST_NETWORK_ID, targetPersonId: "persons_awa" } }))
   })
 

@@ -65,6 +65,9 @@ export const DIASPORA_SLICE_MANIFEST = {
     "kitResources",
     "kitResourceReviews",
     "kitOutdatedFlags",
+    // IM-06 : prises de contact avec une page et réglage d'accueil de la page.
+    "pageContacts",
+    "pageContactSettings",
   ],
   rateLimits: [
     "icomSms.pair",
@@ -100,6 +103,9 @@ export const DIASPORA_SLICE_MANIFEST = {
     "diaspora.job.review",
     "diaspora.talent.profile",
     "diaspora.moderation.decide",
+    // IM-06 : prise de contact avec une page.
+    "diaspora.pageContact.request",
+    "diaspora.pageContact.respond",
   ] as const satisfies readonly RateLimitBucket[],
   consentPurposes: ["social_profile", "directory", "consular_attestation"],
   contracts: [ATTESTATION_CONTRACT, "DIASPORA-COMMUNAUTE-V1"],
@@ -120,6 +126,8 @@ export const DIASPORA_SLICE_MANIFEST = {
   featureFiles: {
     "arrivalKit.ts": "arrivalKit",
     "arrivalKitTables.ts": "arrivalKit",
+    // AS-09 (antsia#179) : l'annonce aux adhérents vit dans le groupe de l'association.
+    "associationAnnouncements.ts": "groupsAndEvents",
     "associationEventRules.ts": "groupsAndEvents",
     "associationGroups.ts": "groupsAndEvents",
     "associations.ts": "pages",
@@ -157,6 +165,9 @@ export const DIASPORA_SLICE_MANIFEST = {
     "mutualAidTables.ts": "mutualAid",
     // CH-815 A3 (ADR-0042) : le tableau de bord du réseau, pour son administration.
     "networkSettings.ts": "core",
+    // IM-06 : écrire à une page passe par sa fiche ; servi avec les pages.
+    "pageContacts.ts": "pages",
+    "pageContactsTables.ts": "pages",
     "pilotMetrics.ts": "pilotMetrics",
     "pilotMetricsTables.ts": "pilotMetrics",
     "profile.ts": "core",

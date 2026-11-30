@@ -12,6 +12,9 @@ import {
   canTransferThematicGroupOwnership,
   isThematicGroupModerator,
   nextThematicGroupRulesVersion,
+  THEMATIC_GROUP_CREATE_MIN_STATUS_BY_SLICE,
+  THEMATIC_GROUP_CREATE_MIN_STATUS_DEFAULT,
+  thematicGroupCreateMinStatus,
   THEMATIC_GROUP_NAME_MAX_LENGTH,
   THEMATIC_GROUP_RULES_MAX_LENGTH,
   thematicGroupRulesVersionInForce,
@@ -106,5 +109,18 @@ describe("règles du groupe (PG-02)", () => {
     expect(() => assertThematicGroupRulesAccepted({ rulesVersion: 2, acceptedRulesVersion: undefined })).toThrow(DomainViolation)
     // Une version périmée (lue avant un changement) ne vaut pas acceptation.
     expect(() => assertThematicGroupRulesAccepted({ rulesVersion: 2, acceptedRulesVersion: 1 })).toThrow(DomainViolation)
+  })
+})
+
+describe("statut minimal de création, par réseau (DS-09)", () => {
+  it("un réseau sans tranche (ANTSIA) garde « déclarée »", () => {
+    expect(THEMATIC_GROUP_CREATE_MIN_STATUS_DEFAULT).toBe("declaree")
+    expect(thematicGroupCreateMinStatus(undefined)).toBe("declaree")
+    expect(thematicGroupCreateMinStatus(null)).toBe("declaree")
+  })
+
+  it("DIASPORA.GA exige « vérifiée » au pilote (décision 3 du plan 07)", () => {
+    expect(THEMATIC_GROUP_CREATE_MIN_STATUS_BY_SLICE).toEqual({ diaspora: "verifiee" })
+    expect(thematicGroupCreateMinStatus("diaspora")).toBe("verifiee")
   })
 })

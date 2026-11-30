@@ -18,7 +18,7 @@ describe("Clips du fil — sources réellement livrables", () => {
 
   it("ouvre les vrais détails et le lecteur injecté sans lecture automatique", () => {
     const view = renderWithEngine(<FeedClipsRail posts={[post("posts_1")]} />, { routes: { ...TEST_ROUTES, post: (id) => `/publication/${id}`, clips: () => "/clips" } })
-    expect(screen.getByRole("link", { name: "Voir la vidéo de Awa MBA" })).toHaveAttribute("href", "/publication/posts_1")
+    expect(screen.getByRole("link", { name: "Voir la vidéo d’Awa MBA" })).toHaveAttribute("href", "/publication/posts_1")
     expect(screen.getByRole("link", { name: "Voir tous les clips" })).toHaveAttribute("href", "/clips")
     const media = view.container.querySelector("video")!
     expect(media.autoplay).toBe(false)

@@ -42,7 +42,7 @@ describe("la bande d'épingle", () => {
 		const { onJump } = poser()
 		fireEvent.click(
 			screen.getByLabelText(
-				"Aller au message épinglé de Alice Durand : La consigne à garder.",
+				"Aller au message épinglé d’Alice Durand : La consigne à garder.",
 			),
 		)
 		expect(onJump).toHaveBeenCalledWith("m-1")

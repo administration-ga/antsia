@@ -170,9 +170,9 @@ describe("une page parle d'une seule voix (D3)", () => {
     state.messages = [pageMessage()]
     renderWithEngine(view("thread-voice"))
     expect(screen.getByText("Atelier Mbolo", { selector: ".msg-head-title" })).toBeInTheDocument()
-    expect(screen.getByText("Vous échangez avec l'équipe de Atelier Mbolo, qui vous répond d'une seule voix.")).toBeInTheDocument()
-    expect(screen.getByText("Message de Atelier Mbolo :")).toHaveClass("sr-only")
-    expect(screen.getByRole("button", { name: "Actions sur le message de Atelier Mbolo" })).toBeInTheDocument()
+    expect(screen.getByText("Vous échangez avec l’équipe d’Atelier Mbolo, qui vous répond d’une seule voix.")).toBeInTheDocument()
+    expect(screen.getByText("Message d’Atelier Mbolo :")).toHaveClass("sr-only")
+    expect(screen.getByRole("button", { name: "Actions sur le message d’Atelier Mbolo" })).toBeInTheDocument()
     expect(document.body.textContent).not.toContain("Awa")
   })
 
@@ -180,10 +180,10 @@ describe("une page parle d'une seule voix (D3)", () => {
     state.thread = contextThread({ threadId: "thread-team", viewer: { side: "responder", voice: "page" }, counterpart: { kind: "person", label: BILAL } })
     state.messages = [pageMessage()]
     renderWithEngine(view("thread-team"))
-    expect(screen.getByText("Message de Awa pour Atelier Mbolo :")).toBeInTheDocument()
+    expect(screen.getByText("Message d’Awa pour Atelier Mbolo :")).toBeInTheDocument()
     expect(screen.getByText("Vous écrivez au nom de la page : Bilal voit la page, jamais votre nom.")).toBeInTheDocument()
     // Un signataire ne signale pas la voix de sa propre page.
-    fireEvent.click(screen.getByRole("button", { name: "Actions sur le message de Awa pour Atelier Mbolo" }))
+    fireEvent.click(screen.getByRole("button", { name: "Actions sur le message d’Awa pour Atelier Mbolo" }))
     expect(within(screen.getByRole("dialog")).queryByRole("button", { name: "Signaler ce message" })).toBeNull()
   })
 
@@ -471,7 +471,7 @@ describe("accessibilité de base et gestes d'une bulle", () => {
     state.messages = [myMessage("m-mine", "Ma question"), pageMessage({ messageId: "m-reply", content: "Oui, jeudi 10 h.", createdAt: Date.UTC(2026, 9, 19, 11, 0) })]
     mounted.rerender(view("thread-a11y"))
     await waitFor(() =>
-      expect(screen.getAllByRole("status").some((node) => node.textContent?.startsWith("Nouveau message de Atelier Mbolo : Oui, jeudi 10 h.") === true)).toBe(true),
+      expect(screen.getAllByRole("status").some((node) => node.textContent?.startsWith("Nouveau message d’Atelier Mbolo : Oui, jeudi 10 h.") === true)).toBe(true),
     )
   })
 
@@ -479,7 +479,7 @@ describe("accessibilité de base et gestes d'une bulle", () => {
     state.thread = contextThread({ threadId: "thread-report" })
     state.messages = [pageMessage()]
     renderWithEngine(view("thread-report"))
-    fireEvent.click(screen.getByRole("button", { name: "Actions sur le message de Atelier Mbolo" }))
+    fireEvent.click(screen.getByRole("button", { name: "Actions sur le message d’Atelier Mbolo" }))
     const sheet = await screen.findByRole("dialog")
     expect(within(sheet).getByRole("button", { name: "Copier le texte" })).toBeInTheDocument()
     expect(within(sheet).queryByRole("button", { name: /Retirer|Transférer|Épingler|Répondre|J'aime/ })).toBeNull()

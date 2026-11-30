@@ -51,7 +51,7 @@
   "pinnedMessageBanner": {
     "attachment": "Pièce jointe",
     "message": "Message",
-    "jump": "Aller au message épinglé de {{sender}} : {{body}}",
+    "jump": "Aller au message épinglé {{sender, de}} : {{body}}",
     "unpin": "Désépingler le message"
   },
   "replyPreview": {
@@ -59,7 +59,7 @@
     "quotedMessage": "Message cité",
     "replyTo": "Réponse à {{author}}",
     "cancel": "Annuler la réponse",
-    "goTo": "Aller au message cité de {{author}}"
+    "goTo": "Aller au message cité {{author, de}}"
   },
   "voiceRecorderButton": {
     "micUnavailable": "Le micro n'est pas accessible. Autorisez-le dans les réglages du navigateur.",
@@ -70,7 +70,7 @@
   },
   "conversationHeader": {
     "groupInfo": "Informations du groupe {{title}}",
-    "openProfile": "Ouvrir le profil de {{title}}",
+    "openProfile": "Ouvrir le profil {{title, de}}",
     "expandNamed": "Déployer la conversation {{title}}",
     "backPage": "Revenir aux conversations",
     "backList": "Revenir à la liste des conversations",
@@ -115,9 +115,9 @@
   "messageBubble": {
     "actions": "Actions sur le message",
     "actionsWithText": "Actions sur le message : {{text}}",
-    "actionsFrom": "Actions sur le message de {{name}}",
+    "actionsFrom": "Actions sur le message {{name, de}}",
     "actionsMine": "Actions sur votre message",
-    "speaker": "Message de {{name}} :",
+    "speaker": "Message {{name, de}} :",
     "speakerMine": "Votre message :",
     "forwarded": "Transféré",
     "pinned": "Message épinglé",
@@ -178,9 +178,9 @@
     "placeholderDirect": "Écrire un message…",
     "composerLabelGroup": "Message au groupe {{name}}",
     "composerLabelDirect": "Message à {{name}}",
-    "arrival": "Nouveau message de {{name}}",
-    "arrivalWithText": "Nouveau message de {{name}} : {{text}}",
-    "arrivalWithAttachment": "Nouveau message de {{name}}, avec une pièce jointe"
+    "arrival": "Nouveau message {{name, de}}",
+    "arrivalWithText": "Nouveau message {{name, de}} : {{text}}",
+    "arrivalWithAttachment": "Nouveau message {{name, de}}, avec une pièce jointe"
   },
   "personProtection": {
     "title": "Signaler ou bloquer",
