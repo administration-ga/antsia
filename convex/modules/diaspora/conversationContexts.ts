@@ -15,16 +15,21 @@
  *     conversation d'un objet dont elle est partie : elle doit pouvoir lire et clore ;
  *   · `textRule` : D8, l'adresse exacte refusée en voix de personne, admise en voix de page.
  *
+ * IM-06 (procédure fermée § 10.5, ADR-0046) ajoute une quatrième nature de la tranche, la prise
+ * de contact avec une page (`diasporaPageContact`) : ouverte à l'acceptation par l'équipe, texte
+ * seul, sans appel ; la page y répond d'une seule voix.
+ *
  * Obligations (§10.3) : lecture seule, lectures bornées par identifiant ou par index,
  * déterminisme. Aucune lecture des signataires, des blocages ni des adhésions, qui restent au
  * moteur, et aucune liste de personnes. Tout refus prend la forme `null` ou `false`.
  */
-import type { ContextualKind } from "@antsia/social-domain/contextualMessaging"
+import type { ContextualKind, ContextualLegacyV1Kind } from "@antsia/social-domain/contextualMessaging"
 import {
   CONVERSATION_WRITE_MIN_STATUS,
   conversationTextRefusal,
   jobApplicationConversation,
   mentoringConversation,
+  pageContactConversation,
   serviceRequestConversation,
   type ConversationFacts,
 } from "@diaspora-ga/domain"
@@ -167,4 +172,30 @@ export const DIASPORA_CONVERSATION_CONTEXTS = {
     },
     textRule,
   },
-} satisfies ContextualResolvers
+
+  /**
+   * Prise de contact avec une page (IM-06) : la personne qui écrit, face à la page. Le guichet
+   * est celui du pays de la page. Aucune nature de modération ne porte sur la prise de contact
+   * elle-même : la page et les personnes sont relues par le moteur.
+   */
+  diasporaPageContact: {
+    kind: "diasporaPageContact",
+    async load(ctx, contactId) {
+      const contact = await ctx.db.get(contactId)
+      if (!contact || !(await inDiasporaNetwork(ctx, contact.networkId))) return null
+      const page = await ctx.db.get(contact.pageId)
+      return snapshot({
+        networkId: contact.networkId,
+        requesterPersonId: contact.requesterPersonId,
+        responder: { pageId: contact.pageId },
+        facts: pageContactConversation({ status: contact.status, acceptedAt: contact.acceptedAt ?? null }),
+        country: page?.country,
+      })
+    },
+    async visibleTo(ctx, contactId) {
+      const contact = await ctx.db.get(contactId)
+      return contact !== null && (await inDiasporaNetwork(ctx, contact.networkId))
+    },
+    textRule,
+  },
+} satisfies ContextualResolvers<ContextualLegacyV1Kind | "diasporaPageContact">

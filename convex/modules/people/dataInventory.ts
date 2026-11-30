@@ -157,7 +157,7 @@ export function exportableRecord(table: string, row: DataRecord, personId: strin
   if (table === "contextualPolicies") return null
   if (table === "contextualThreads") {
     const side = row.requesterPersonId === personId ? "requester" : row.responderPersonId === personId ? "responder" : null
-    return side === null ? null : { ...projectedRecord(row, [...RECORD_METADATA, "kind", "serviceRequestId", "mentoringRequestId", "jobApplicationId", "professionalCollaborationId", "status", "closedAt", "closedCause", "closedBySide", "lastMessageAt"]), side }
+    return side === null ? null : { ...projectedRecord(row, [...RECORD_METADATA, "kind", "serviceRequestId", "mentoringRequestId", "jobApplicationId", "professionalCollaborationId", "pageContactId", "status", "closedAt", "closedCause", "closedBySide", "lastMessageAt"]), side }
   }
   if (table === "contextualMessages") {
     if (row.voice === "person" && row.authorPersonId === personId) {
@@ -240,6 +240,13 @@ export function exportableRecord(table: string, row: DataRecord, personId: strin
   if (table === "kitResourceReviews") {
     return row.reviewerPersonId === personId ? projectedRecord(row, [...RECORD_METADATA, "resourceId", "revision", "reviewerPersonId", "outcome", "reason"]) : null
   }
+  // IM-06 : la prise de contact avec une page, au seul demandeur, sans clé d'idempotence ni empreinte ;
+  // aucune trace d'un signataire (la page décide d'une seule voix).
+  if (table === "pageContacts") {
+    return row.requesterPersonId === personId
+      ? projectedRecord(row, [...RECORD_METADATA, "pageId", "requesterPersonId", "reason", "message", "status", "identityConsentAt", "acceptedAt", "declinedAt", "declineReason", "closedAt", "closedBy"])
+      : null
+  }
   if (table === "jobApplications") {
     return row.candidatePersonId === personId
       ? projectedRecord(row, [...RECORD_METADATA, "offerId", "pageId", "candidatePersonId", "offerTitle", "offerVersion", "message", "status", "identityConsentAt", "shareTalentProfile", "talentConsentAt", "seenAt", "decidedAt", "withdrawnAt"])
@@ -317,7 +324,7 @@ const EXPORT_KEY_FIELDS: Readonly<Record<string, readonly string[]>> = {
   connections: ["personIdLow", "personIdHigh"], personBlocks: ["blockerPersonId"], follows: ["followerPersonId", "targetPersonId"],
   reports: ["reporterPersonId", "ownerPersonId"], contentReports: ["reporterPersonId"],
   voicemails: ["recipientPersonId", "fromPersonId"], engineAudit: ["actorPersonId"], judicialMeasures: ["subjectPersonId"],
-  kitResourceReviews: ["reviewerPersonId"], jobApplications: ["candidatePersonId"], mentoringRequests: ["menteePersonId", "mentorPersonId"],
+  kitResourceReviews: ["reviewerPersonId"], jobApplications: ["candidatePersonId"], pageContacts: ["requesterPersonId"], mentoringRequests: ["menteePersonId", "mentorPersonId"],
   dataErasureJobs: ["personId"], pages: ["createdByPersonId"], thematicGroups: ["createdByPersonId"],
   shops: ["ownerPersonId", "preparedByPersonId", "publicConsentByPersonId"],
 }

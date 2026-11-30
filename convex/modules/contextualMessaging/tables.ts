@@ -31,6 +31,8 @@ export const contextualContextValidator = v.union(
   v.object({ kind: v.literal("diasporaMentoring"), id: v.id("mentoringRequests") }),
   v.object({ kind: v.literal("diasporaJobApplication"), id: v.id("jobApplications") }),
   v.object({ kind: v.literal("professionalCollaboration"), id: v.id("professionalCollaborations") }),
+  // IM-06 (procédure fermée § 10.5, ADR-0046) : la prise de contact avec une page de DIASPORA.GA.
+  v.object({ kind: v.literal("diasporaPageContact"), id: v.id("pageContacts") }),
 )
 
 export const contextualMessagingTables = {
@@ -45,6 +47,7 @@ export const contextualMessagingTables = {
     mentoringRequestId: v.optional(v.id("mentoringRequests")),
     jobApplicationId: v.optional(v.id("jobApplications")),
     professionalCollaborationId: v.optional(v.id("professionalCollaborations")),
+    pageContactId: v.optional(v.id("pageContacts")),
     /**
      * Clés d'index recopiées de l'objet, IMMUABLES et SANS autorité : elles servent aux listes.
      * Divergentes de l'objet relu, elles rendent la conversation absente pour tous.
@@ -76,6 +79,7 @@ export const contextualMessagingTables = {
     .index("by_mentoringRequest", ["mentoringRequestId"])
     .index("by_jobApplication", ["jobApplicationId"])
     .index("by_professionalCollaboration", ["professionalCollaborationId"])
+    .index("by_pageContact", ["pageContactId"])
     .index("by_purgeAt", ["purgeAt"]),
 
   contextualMessages: defineTable({

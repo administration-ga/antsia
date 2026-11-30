@@ -72,11 +72,11 @@ describe("CC-1 — natures fermées et noms réservés", () => {
   it("préserve les trois natures V1 et ajoute la collaboration professionnelle dans chaque registre fermé", () => {
     expect(CONTEXTUAL_LEGACY_V1_KINDS).toEqual(["diasporaServiceRequest", "diasporaMentoring", "diasporaJobApplication"])
     expect(CONTEXTUAL_KINDS).toEqual(CONTEXTUAL_LEGACY_V1_KINDS)
-    expect(CONTEXTUAL_SUPPORTED_KINDS).toEqual([...CONTEXTUAL_LEGACY_V1_KINDS, "professionalCollaboration"])
-    expect(CONTEXTUAL_REFERENCE_FIELDS).toEqual({ diasporaServiceRequest: "serviceRequestId", diasporaMentoring: "mentoringRequestId", diasporaJobApplication: "jobApplicationId", professionalCollaboration: "professionalCollaborationId" })
-    expect(CONTEXTUAL_REFERENCE_TABLES).toEqual({ diasporaServiceRequest: "serviceRequests", diasporaMentoring: "mentoringRequests", diasporaJobApplication: "jobApplications", professionalCollaboration: "professionalCollaborations" })
-    expect(CONTEXTUAL_RESPONDER_KINDS).toEqual({ diasporaServiceRequest: "page", diasporaMentoring: "person", diasporaJobApplication: "page", professionalCollaboration: "person" })
-    expect(CONTEXTUAL_REFERENCE_FIELD_LIST).toEqual(["serviceRequestId", "mentoringRequestId", "jobApplicationId", "professionalCollaborationId"])
+    expect(CONTEXTUAL_SUPPORTED_KINDS).toEqual([...CONTEXTUAL_LEGACY_V1_KINDS, "professionalCollaboration", "diasporaPageContact"])
+    expect(CONTEXTUAL_REFERENCE_FIELDS).toEqual({ diasporaServiceRequest: "serviceRequestId", diasporaMentoring: "mentoringRequestId", diasporaJobApplication: "jobApplicationId", professionalCollaboration: "professionalCollaborationId", diasporaPageContact: "pageContactId" })
+    expect(CONTEXTUAL_REFERENCE_TABLES).toEqual({ diasporaServiceRequest: "serviceRequests", diasporaMentoring: "mentoringRequests", diasporaJobApplication: "jobApplications", professionalCollaboration: "professionalCollaborations", diasporaPageContact: "pageContacts" })
+    expect(CONTEXTUAL_RESPONDER_KINDS).toEqual({ diasporaServiceRequest: "page", diasporaMentoring: "person", diasporaJobApplication: "page", professionalCollaboration: "person", diasporaPageContact: "page" })
+    expect(CONTEXTUAL_REFERENCE_FIELD_LIST).toEqual(["serviceRequestId", "mentoringRequestId", "jobApplicationId", "professionalCollaborationId", "pageContactId"])
   })
 
   it("une nature réservée ou inconnue n'est jamais une nature V1 (N03)", () => {
@@ -99,6 +99,8 @@ describe("CC-1 — natures fermées et noms réservés", () => {
     expect(contextualReferencesConsistent("professionalCollaboration", { professionalCollaborationId: "c1" })).toBe(true)
     expect(contextualReferencesConsistent("professionalCollaboration", { professionalCollaborationId: "c1", mentoringRequestId: "m1" })).toBe(false)
     expect(contextualReferencesConsistent("diasporaMentoring", { mentoringRequestId: "m1", professionalCollaborationId: "c1" })).toBe(false)
+    expect(contextualReferencesConsistent("diasporaPageContact", { pageContactId: "p1" })).toBe(true)
+    expect(contextualReferencesConsistent("diasporaPageContact", { pageContactId: "p1", serviceRequestId: "s1" })).toBe(false)
   })
 
   it("la clé de contexte est « nature:identifiant », relue sans ambiguïté", () => {

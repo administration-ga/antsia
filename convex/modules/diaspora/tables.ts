@@ -27,6 +27,7 @@ import { v } from "convex/values"
 import { literals } from "../../lib/validators"
 import { associationsTables } from "./associationsTables"
 import { serviceRequestsTables } from "./serviceRequestsTables"
+import { pageContactsTables } from "./pageContactsTables"
 import { serviceReviewsTables } from "./serviceReviewsTables"
 import { mutualAidTables } from "./mutualAidTables"
 import { arrivalKitTables } from "./arrivalKitTables"
@@ -180,6 +181,7 @@ export const diasporaTables = {
   // Plan global (docs/14 de DIASPORA.GA) : chaque chantier tient ses tables dans son fichier.
   ...servicesTables,
   ...serviceRequestsTables,
+  ...pageContactsTables,
   ...associationsTables,
   ...serviceReviewsTables,
   ...mutualAidTables,

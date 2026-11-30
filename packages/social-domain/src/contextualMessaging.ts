@@ -1,7 +1,8 @@
 /**
  * CC-1 (contrat CONVERSATION-CONTEXTUELLE-V1 accepté, ADR-0025) — règles PURES d'une
  * conversation contextuelle : une conversation ouverte et fermée par un OBJET déjà accepté par son
- * propre parcours (demande de service, mentorat accepté, candidature présélectionnée, collaboration professionnelle acceptée), jamais par
+ * propre parcours (demande de service, mentorat accepté, candidature présélectionnée, collaboration professionnelle acceptée,
+ * prise de contact avec une page acceptée par son équipe — IM-06, ADR-0046), jamais par
  * une relation sociale. Elle n'ouvre pas la messagerie personnelle et ne duplique pas le canal
  * commercial P10.
  *
@@ -25,7 +26,7 @@ export type ContextualLegacyV1Kind = (typeof CONTEXTUAL_LEGACY_V1_KINDS)[number]
 /** Export V1 stable pour les tranches historiques qui n'implémentent que ces trois résolveurs. */
 export const CONTEXTUAL_KINDS = CONTEXTUAL_LEGACY_V1_KINDS
 /** Registre exhaustif du moteur, à employer pour les validateurs, politiques et projections. */
-export const CONTEXTUAL_SUPPORTED_KINDS = [...CONTEXTUAL_LEGACY_V1_KINDS, "professionalCollaboration"] as const
+export const CONTEXTUAL_SUPPORTED_KINDS = [...CONTEXTUAL_LEGACY_V1_KINDS, "professionalCollaboration", "diasporaPageContact"] as const
 export type ContextualKind = (typeof CONTEXTUAL_SUPPORTED_KINDS)[number]
 
 /**
@@ -51,6 +52,7 @@ export const CONTEXTUAL_REFERENCE_FIELDS = {
   diasporaMentoring: "mentoringRequestId",
   diasporaJobApplication: "jobApplicationId",
   professionalCollaboration: "professionalCollaborationId",
+  diasporaPageContact: "pageContactId",
 } as const satisfies Readonly<Record<ContextualKind, string>>
 export type ContextualReferenceField = (typeof CONTEXTUAL_REFERENCE_FIELDS)[ContextualKind]
 
@@ -63,6 +65,7 @@ export const CONTEXTUAL_REFERENCE_TABLES = {
   diasporaMentoring: "mentoringRequests",
   diasporaJobApplication: "jobApplications",
   professionalCollaboration: "professionalCollaborations",
+  diasporaPageContact: "pageContacts",
 } as const satisfies Readonly<Record<ContextualKind, string>>
 export type ContextualReferenceTable<K extends ContextualKind = ContextualKind> = (typeof CONTEXTUAL_REFERENCE_TABLES)[K]
 
@@ -72,6 +75,8 @@ export const CONTEXTUAL_RESPONDER_KINDS = {
   diasporaMentoring: "person",
   diasporaJobApplication: "page",
   professionalCollaboration: "person",
+  // IM-06 (procédure fermée § 10.5, ADR-0046) : la page répond d'une seule voix.
+  diasporaPageContact: "page",
 } as const satisfies Readonly<Record<ContextualKind, "page" | "person">>
 
 /**

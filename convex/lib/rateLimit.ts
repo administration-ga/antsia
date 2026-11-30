@@ -240,6 +240,12 @@ const RATE_LIMITS = {
   "diaspora.service.review": { kind: "token bucket", rate: 10, period: DAY, capacity: 3 },
   "diaspora.association.membership": { kind: "token bucket", rate: 30, period: HOUR, capacity: 10 },
   "diaspora.association.manage": { kind: "token bucket", rate: 120, period: HOUR, capacity: 30 },
+  // IM-06 : prise de contact avec une page (premier message à une équipe) et gestes de l'équipe
+  // (accepter, décliner, clore, régler l'accueil des prises de contact). Valeurs de départ,
+  // mesurées au pilote ; « une seule en cours par personne et par page » reste une règle métier.
+  "diaspora.pageContact.request": { kind: "token bucket", rate: 10, period: HOUR, capacity: 3 },
+  "diaspora.pageContact.request.reinforced": { kind: "token bucket", rate: 3, period: DAY, capacity: 1 },
+  "diaspora.pageContact.respond": { kind: "token bucket", rate: 60, period: HOUR, capacity: 20 },
   // Vague H DIASPORA.GA (entraide, kit d'arrivée, mentorat, talents et emploi,
   // modération par pays), ajoutée par la session DIASPORA.GA sur délégation
   // d'ANTSIA le 18/10/2026. Valeurs de départ, mesurées au pilote.
@@ -346,6 +352,7 @@ const REINFORCED_BUCKETS = {
   "group.invite": "group.invite.reinforced",
   "groupThread.invite": "groupThread.invite.reinforced",
   "diaspora.service.request": "diaspora.service.request.reinforced",
+  "diaspora.pageContact.request": "diaspora.pageContact.request.reinforced",
   "diaspora.aid.post": "diaspora.aid.post.reinforced",
   "diaspora.mentor.request": "diaspora.mentor.request.reinforced",
   "diaspora.job.apply": "diaspora.job.apply.reinforced",

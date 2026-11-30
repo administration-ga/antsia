@@ -51,6 +51,8 @@ const TEAM_READERS: Record<string, string> = {
   "convex/modules/diaspora/serviceRequests.ts": "partie liée : ne demande pas un service à sa page (`request_own_page`)",
   "convex/modules/diaspora/serviceReviews.ts": "partie liée : ne donne pas d'avis sur un service de sa page (`isProvider`)",
   "convex/modules/diaspora/jobs.ts": "partie liée : ne candidate pas à une offre d'emploi de sa page (`job_application_own_page`)",
+  // IM-06 : toute l'équipe est partie liée, modérateur compris — on n'écrit pas à sa propre page.
+  "convex/modules/diaspora/pageContacts.ts": "partie liée : n'écrit pas à sa page (`page_contact_own_page`)",
 }
 
 /**
@@ -91,6 +93,8 @@ const SIGNATORY_READERS = [
   "convex/modules/diaspora/jobs.ts",
   "convex/modules/diaspora/moderationTargets.ts",
   "convex/modules/diaspora/mutualAid.ts",
+  // IM-06 (30/11/2026) : autorité (`=== null` refuse) — seul un signataire vivant répond à une prise de contact au nom de la page.
+  "convex/modules/diaspora/pageContacts.ts",
   "convex/modules/diaspora/serviceNotifications.ts",
   "convex/modules/diaspora/serviceRequests.ts",
   "convex/modules/diaspora/serviceReviews.ts",

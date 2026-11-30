@@ -5,7 +5,8 @@
       "diasporaServiceRequest": "Demande de service",
       "diasporaMentoring": "Mentorat",
       "diasporaJobApplication": "Candidature",
-      "professionalCollaboration": "Collaboration professionnelle"
+      "professionalCollaboration": "Collaboration professionnelle",
+      "diasporaPageContact": "Prise de contact"
     },
     "roles": {
       "diasporaServiceRequest": {
@@ -23,13 +24,18 @@
       "professionalCollaboration": {
         "requester": "Initiateur",
         "responder": "Partenaire"
+      },
+      "diasporaPageContact": {
+        "requester": "Membre",
+        "responder": "Page"
       }
     },
     "openObject": {
       "diasporaServiceRequest": "Voir la demande",
       "diasporaMentoring": "Voir le mentorat",
       "diasporaJobApplication": "Voir la candidature",
-      "professionalCollaboration": "Voir la collaboration"
+      "professionalCollaboration": "Voir la collaboration",
+      "diasporaPageContact": "Voir la prise de contact"
     },
     "counterpart": {
       "person": "Membre au profil retiré",
