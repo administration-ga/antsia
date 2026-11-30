@@ -20,9 +20,10 @@ import { directReplayAccessDecision, directSessionAccessDecision } from "../live
 import { canSeePostDoc } from "../posts/access"
 import { authorSeesCase, owningPageOfReport } from "../moderation/policy"
 import { liveSignatoryRole } from "../pages/access"
-import { pageGovernanceNoticeVisible } from "../pages/governanceNoticeAccess"
+import { pageGovernanceNoticeVisible, pageRoleNoticeVisible } from "../pages/governanceNoticeAccess"
 import { serviceNoticeVisible } from "../diaspora/serviceNotifications"
 import { communityNoticeVisible } from "../diaspora/communityNotifications"
+import { associationAnnouncementVisible } from "../diaspora/associationAnnouncements"
 import { commerceNoticeVisible } from "./commerceAccess"
 import { notificationConsent } from "./consent"
 import { deliveryPreferences } from "./preferences"
@@ -93,6 +94,8 @@ export async function notificationStillVisible(ctx: ReadCtx, row: Doc<"notificat
   if (row.kind === "association_event_reminder") return row.actorPersonId === undefined && row.subjectEventId !== undefined && await pageEventReminderVisible(ctx, row.networkId, row.subjectEventId, row.recipientPersonId)
   // EV-03 : même relecture qu'à l'écriture (accès à l'événement, réseau, état annoncé), pour la cloche et les transports.
   if (isPageEventOutcomeNoticeKind(row.kind)) return row.actorPersonId === undefined && row.subjectEventId !== undefined && await pageEventNoticeVisible(ctx, row.networkId, row.subjectEventId, row.recipientPersonId, row.kind)
+  // AS-09 : même relecture qu'à l'écriture (adhérent vivant du groupe, annonce lisible, jamais son auteur).
+  if (row.kind === "association_announcement") return await associationAnnouncementVisible(ctx, row)
   // PG-01 : même relecture qu'à l'écriture (invitation encore en attente, revendication tranchée du destinataire).
   if (isPageGovernanceNoticeKind(row.kind)) return await pageGovernanceNoticeVisible(ctx, row)
   if (row.kind === "moderation_decision") return row.subjectReportId !== undefined && await moderationNoticeRecipient(ctx, row.networkId, row.recipientPersonId, row.subjectReportId)
@@ -101,6 +104,8 @@ export async function notificationStillVisible(ctx: ReadCtx, row: Doc<"notificat
   const person = await ctx.db.get(row.recipientPersonId)
   if (!person || person.deletionRequestedAt !== undefined) return false
   if (row.actorPersonId && await isBlockedBetween(ctx, row.actorPersonId, row.recipientPersonId)) return false
+  // AS-10 (antsia#184) : un changement de rôle ne se relit que pour un membre accepté et vivant de l'équipe de la page.
+  if (row.kind === "page_role_changed") return await pageRoleNoticeVisible(ctx, row)
   // IC-09 : un message à deux se relit dans SON fil — celui de la paire (destinataire, acteur), actif ;
   // un fil fermé, un blocage ou un expéditeur effacé (référence anonymisée) retire l'avis de partout.
   if (row.kind === "personal_message") return row.actorPersonId !== undefined && (await personalMessageNoticeThread(ctx, row.networkId, row.recipientPersonId, row.actorPersonId)) !== null

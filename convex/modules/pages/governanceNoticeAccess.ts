@@ -9,15 +9,21 @@
  * poussé : une invitation déjà tranchée, retirée ou dont la page est retirée ne
  * fait plus rien sonner ; une décision ne regarde que SON demandeur, dans le
  * réseau de la revendication. La cible relit la page avec les droits du lecteur.
+ *
+ * AS-10 (antsia#184) — même rôle pour l'avis de CHANGEMENT DE RÔLE (`page_role_changed`, sujet la
+ * page) : il ne s'écrit, ne se transporte et ne s'ouvre que pour un membre ACCEPTÉ et vivant de
+ * l'équipe de la page — modérateur compris : une rétrogradation en modérateur s'annonce —, et la
+ * cloche relit son rôle ACTUEL (jamais un rôle stocké).
  */
 import type { PageGovernanceNoticeKind } from "@antsia/social-domain/notifications"
 import type { NotificationOpenTarget } from "@antsia/social-domain/notificationOpenTarget"
+import type { PageTeamRole } from "@antsia/social-domain/pages"
 
 import type { Doc, Id } from "../../_generated/dataModel"
 import type { QueryCtx } from "../../_generated/server"
 import { isActiveMember } from "../../lib/access"
 import type { NotificationSubjectRef } from "../notifications/notify"
-import { readablePageOrNull, signatoryRowOf } from "./access"
+import { livePageTeamRole, readablePageOrNull, signatoryRowOf } from "./access"
 
 type ReadCtx = Pick<QueryCtx, "db">
 
@@ -79,5 +85,45 @@ export async function pageGovernanceTarget(ctx: ReadCtx, row: Doc<"notifications
   }
   if (pageId === null) return null
   const page = await readablePageOrNull(ctx, network, pageId, row.recipientPersonId)
+  return page ? { kind: "page", pageId: page._id, pageHandle: page.handle } : null
+}
+
+/**
+ * AS-10 (antsia#184) — le rôle ACTUEL de la personne dans l'équipe d'une page de ce réseau (ligne
+ * acceptée, page active et native, adhésion active, identité forte pour une page officielle), ou
+ * `null`. Modérateur compris : l'avis d'un changement de rôle regarde toute l'équipe.
+ */
+async function currentTeamRole(ctx: ReadCtx, networkId: Id<"networks">, pageId: Id<"pages">, personId: Id<"persons">): Promise<PageTeamRole | null> {
+  const page = await ctx.db.get(pageId)
+  if (!page || page.networkId !== networkId) return null
+  return await livePageTeamRole(ctx, page, personId)
+}
+
+/** L'avis `page_role_changed` s'écrit-il pour ce destinataire et cette page ? (porte d'écriture) */
+export async function pageRoleNoticeAdmitted(ctx: ReadCtx, networkId: Id<"networks">, recipientPersonId: Id<"persons">, pageId: Id<"pages">): Promise<boolean> {
+  return (await liveRecipient(ctx, networkId, recipientPersonId)) && (await currentTeamRole(ctx, networkId, pageId, recipientPersonId)) !== null
+}
+
+/** La même relecture pour une ligne déjà écrite (transport, ouverture d'un avis poussé). */
+export async function pageRoleNoticeVisible(ctx: ReadCtx, row: Doc<"notifications">): Promise<boolean> {
+  return row.kind === "page_role_changed" && row.subjectPageId !== undefined && (await pageRoleNoticeAdmitted(ctx, row.networkId, row.recipientPersonId, row.subjectPageId))
+}
+
+/** Le rôle ACTUEL que dit la ligne, relu à l'instant ; `null` quand la personne n'est plus dans l'équipe. */
+export async function pageRoleNoticeRole(ctx: ReadCtx, row: Doc<"notifications">): Promise<PageTeamRole | null> {
+  if (row.kind !== "page_role_changed" || row.subjectPageId === undefined || !(await liveRecipient(ctx, row.networkId, row.recipientPersonId))) return null
+  return await currentTeamRole(ctx, row.networkId, row.subjectPageId, row.recipientPersonId)
+}
+
+/**
+ * La destination d'un avis de changement de rôle : la PAGE, si son destinataire est encore dans son
+ * équipe et la lit à l'instant depuis le réseau de l'avis — chaque application la mène où se lit
+ * l'équipe (DIASPORA.GA : l'onglet « Équipe » de la gestion de la page). `null` sinon.
+ */
+export async function pageRoleNoticeTarget(ctx: ReadCtx, row: Doc<"notifications">): Promise<NotificationOpenTarget | null> {
+  if (row.subjectPageId === undefined || (await pageRoleNoticeRole(ctx, row)) === null) return null
+  const network = await ctx.db.get(row.networkId)
+  if (!network || network.status !== "active") return null
+  const page = await readablePageOrNull(ctx, network, row.subjectPageId, row.recipientPersonId)
   return page ? { kind: "page", pageId: page._id, pageHandle: page.handle } : null
 }

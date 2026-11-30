@@ -94,7 +94,7 @@
     "storiesTray": {
       "tile": {
         "own": "Votre story",
-        "author": "Stories de {{name}}",
+        "author": "Stories {{name, de}}",
         "storyCount_one": "{{count}} story",
         "storyCount_other": "{{count}} stories"
       },
@@ -102,7 +102,7 @@
       "create": "Publier une story",
       "createShort": "Créer une story"
     },
-    "storiesViewer": { "label": { "direct": "Direct de {{host}} : {{title}}", "stories": "Stories de {{name}}" } },
+    "storiesViewer": { "label": { "direct": "Direct {{host, de}} : {{title}}", "stories": "Stories {{name, de}}" } },
     "storyProgressBar": { "segmentLabel": "Story {{position}} sur {{total}}" },
     "storyOverlay": { "close": "Fermer les stories" },
     "liveDirectSlide": { "live": "En live", "resumeMine": "Reprendre mon direct", "close": "Fermer les stories" },
@@ -111,7 +111,7 @@
       "loadFailed": { "text": "Le réseau n'a pas répondu. Glissez vers l'écran suivant, ou revenez à l'accueil." },
       "nothingLeft": { "text": "Ces stories ont expiré ou ont été retirées." },
       "backToFeed": "Revenir à l'accueil",
-      "imageAlt": "Story de {{name}}",
+      "imageAlt": "Story {{name, de}}",
       "removed": "Story retirée."
     },
     "storiesViewerPage": {

@@ -48,6 +48,14 @@ import { pageCardValidator, pageTeamRoleValidator } from "./validators"
 type TeamStanding = { role: PageTeamRole; accepted: boolean }
 
 /**
+ * AS-10 (antsia#184) — qui a fait le geste d'un changement de rôle : `actorPersonId`, l'administrateur
+ * de la page NOMMÉ dans l'avis (habilitation depuis la page), ou `null` quand la décision ne se nomme
+ * pas (console, administration du réseau, secours, revendication validée) ; `byPersonId`, l'auteur
+ * réel, jamais avisé de son propre geste.
+ */
+export type TeamRoleGesture = { actorPersonId: Id<"persons"> | null; byPersonId: Id<"persons"> }
+
+/**
  * AS-10 / PG-08 — ce qu'entraîne un changement de rôle d'équipe, par quelque porte qu'il passe
  * (habilitation par l'administrateur, console, revendication validée). Ne compte que la parole au
  * nom de la page, sur une ligne ACCEPTÉE :
@@ -57,16 +65,28 @@ type TeamStanding = { role: PageTeamRole; accepted: boolean }
  *    connexion déjà ouverte à un direct réservé aux abonnés est coupée, sauf s'il en reste abonné
  *    (la décision d'accès juge), comme au retrait.
  * Un retrait de ligne garde sa propre coupure (`revokePageRole`).
+ *
+ * AS-10 (antsia#184) : le rôle d'un membre DÉJÀ accepté qui change (promotion, rétrogradation)
+ * sonne chez lui (`page_role_changed`, sujet la page) — jamais chez l'auteur du geste ; une
+ * invitation en attente garde sa propre cloche (`page_signatory_invite`), une acceptation n'en émet
+ * aucune. La porte unique relit qu'il est encore dans l'équipe.
  */
 export async function applyTeamRoleTransition(
   ctx: MutationCtx,
-  input: { networkId: Id<"networks">; pageId: Id<"pages">; personId: Id<"persons">; before: TeamStanding | null; after: TeamStanding },
+  input: { networkId: Id<"networks">; pageId: Id<"pages">; personId: Id<"persons">; before: TeamStanding | null; after: TeamStanding; gesture: TeamRoleGesture },
 ): Promise<void> {
   const spokeBefore = input.before !== null && input.before.accepted && isPageSignatoryRole(input.before.role)
   const speaksAfter = input.after.accepted && isPageSignatoryRole(input.after.role)
   if (speaksAfter && !spokeBefore) await refreshReaderContexts(ctx, input.networkId, input.personId)
   else if (spokeBefore && !speaksAfter && input.after.accepted) {
     await ctx.scheduler.runAfter(0, internal.modules.live.revocation.kickUserFromPageDirects, { personId: input.personId, pageId: input.pageId, cursor: null })
+  }
+  if (input.before !== null && input.before.accepted && input.after.accepted && input.before.role !== input.after.role) {
+    const { actorPersonId, byPersonId } = input.gesture
+    await notifyPerson(ctx, {
+      networkId: input.networkId, recipientPersonId: input.personId, kind: "page_role_changed", subject: { page: input.pageId },
+      ...(actorPersonId !== null ? { actorPersonId } : {}), sourcePersonId: byPersonId,
+    })
   }
 }
 
@@ -154,7 +174,11 @@ export const grantPageRole = networkMutation({
       }
       await ctx.db.patch(existing._id, { role: args.role, authorityRevision: (existing.authorityRevision ?? 0) + 1, updatedAt: now })
       const accepted = existing.acceptedAt !== undefined
-      await applyTeamRoleTransition(ctx, { networkId: page.networkId, pageId: page._id, personId: target._id, before: { role: existing.role, accepted }, after: { role: args.role, accepted } })
+      // AS-10 (antsia#184) : l'administrateur de la page qui change le rôle est nommé dans l'avis.
+      await applyTeamRoleTransition(ctx, {
+        networkId: page.networkId, pageId: page._id, personId: target._id, before: { role: existing.role, accepted }, after: { role: args.role, accepted },
+        gesture: { actorPersonId: ctx.person._id, byPersonId: ctx.person._id },
+      })
     } else {
       const count = (await signatoryRowsOf(ctx, page._id)).length
       checked(() => assertPageHasRoomForSignatory(count))

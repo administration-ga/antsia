@@ -80,7 +80,7 @@
   },
   "catalog": {
     "title": "Prestations",
-    "namedTitle": "Les prestations de {{name}}",
+    "namedTitle": "Les prestations {{name, de}}",
     "descriptionMeta": "Découvrez les prestations publiées et leurs modalités.",
     "backToProvider": "Revenir au prestataire"
   },

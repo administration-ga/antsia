@@ -6,11 +6,14 @@
  * applications (`antsia`, `admin`, et `diaspora-ga` chez DIASPORA.GA). Aucune
  * chaîne d'interface hors des fichiers de locale (cliquet
  * `no-hardcoded-strings`) ; les deux langues portent les mêmes clés (cliquet
- * `i18n-locales`).
+ * `i18n-locales`). Les phrases françaises élident « de », « que »… devant un nom
+ * inséré par des formats (`{{name, de}}`, `french-elision`, antsia#187).
  */
 import { createInstance, type i18n as I18nInstance, type Resource } from "i18next"
 
 import { serverCodeResources } from "@antsia/social-contracts/i18n"
+
+import { registerFrenchFormats } from "./french-elision"
 
 import enDirect from "./locales/en/direct.json"
 import frDirect from "./locales/fr/direct.json"
@@ -134,5 +137,6 @@ export function createAppI18n(options: {
     initAsync: false,
     returnNull: false,
   })
-  return instance
+  // antsia#187 : les formats d'élision des phrases françaises (« Profil {{name, de}} » → « Profil d’Awa »).
+  return registerFrenchFormats(instance)
 }

@@ -61,14 +61,14 @@
     "close": "Fermer"
   },
   "callWaitingChip": {
-    "label": "Appel en attente de {{name}}",
-    "decline": "Refuser l'appel de {{name}}",
+    "label": "Appel en attente {{name, de}}",
+    "decline": "Refuser l’appel {{name, de}}",
     "acceptHint": "L'appel en cours passera en attente",
     "accept": "Prendre"
   },
   "incomingCallBanner": {
-    "groupLabel": "Appel de groupe de {{name}} — {{group}}",
-    "label": "Appel entrant de {{name}}",
+    "groupLabel": "Appel de groupe {{name, de}} — {{group}}",
+    "label": "Appel entrant {{name, de}}",
     "audioBlocked": "Cliquez n'importe où pour activer le son",
     "ringtoneMuted": "Sonnerie coupée dans vos réglages",
     "declineWithMessage": "Refuser avec un message",
@@ -167,12 +167,12 @@
     "truncated": "Seuls vos {{limit}} messages vocaux les plus récents sont affichés.",
     "kind": "Message vocal",
     "unheard": "Non écouté",
-    "listen": "Écouter le message de {{name}}",
+    "listen": "Écouter le message {{name, de}}",
     "preparing": "Préparation de l'écoute…",
-    "player": "Message vocal de {{name}}",
-    "markRead": "Marquer le message de {{name}} comme écouté",
-    "delete": "Supprimer le message de {{name}}",
-    "confirmDelete": "Supprimer définitivement le message vocal de {{name}} ? Il ne pourra pas être récupéré.",
+    "player": "Message vocal {{name, de}}",
+    "markRead": "Marquer le message {{name, de}} comme écouté",
+    "delete": "Supprimer le message {{name, de}}",
+    "confirmDelete": "Supprimer définitivement le message vocal {{name, de}} ? Il ne pourra pas être récupéré.",
     "confirm": "Supprimer",
     "cancel": "Annuler",
     "deleting": "Suppression…",
@@ -185,8 +185,8 @@
     "answerSecondary": "{{name}} · répondre",
     "incomingRegion": "Appel entrant",
     "groupFallbackTitle": "Appel de groupe",
-    "announceIncoming": "Appel entrant de {{name}}",
-    "announceIncomingVideo": "Appel vidéo entrant de {{name}}"
+    "announceIncoming": "Appel entrant {{name, de}}",
+    "announceIncomingVideo": "Appel vidéo entrant {{name, de}}"
   },
   "addToCallPanel": {
     "alreadyIn": "Cette personne est déjà dans l'appel.",

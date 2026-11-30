@@ -1,4 +1,5 @@
 import { assertHandle } from "@antsia/social-domain/content"
+import { interpolateNative } from "./interpolate"
 import type { NativeAccountSection } from "./routes"
 
 export const PROFILE_PAGE_SIZE = 20
@@ -51,5 +52,5 @@ export function nativeBookmarkIdentity(item: {
 }
 
 export function nativeProfileText(t: (key: string) => string, key: string, values: Readonly<Record<string, string>> = {}): string {
-  return t(`mobile.profile.${key}`).replace(/\{\{(\w+)\}\}/g, (placeholder: string, name: string) => values[name] ?? placeholder)
+  return interpolateNative(t(`mobile.profile.${key}`), values)
 }

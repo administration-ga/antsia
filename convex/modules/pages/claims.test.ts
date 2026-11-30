@@ -212,6 +212,10 @@ describe("trancher une revendication", () => {
     await moderator.as.mutation(C.decidePageClaim, { networkId: root, claimId, decision: "approved", reason: "Statuts et mandat conformes." })
     expect(await presidente.as.query(P.getPage, { networkId: root, handle })).toMatchObject({ viewer: { role: "admin", teamRole: "admin" } })
     expect(await generation()).toBe(before + 1)
+    // AS-10 (antsia#184) : la modératrice déjà acceptée, promue par la validation, est avisée de son
+    // nouveau rôle — sans acteur (la modération ne se nomme pas), la page relue pour elle.
+    const bell = (await presidente.as.query(api.modules.notifications.bell.paginateNotifications, { networkId: root, paginationOpts: { numItems: 10, cursor: null } })).page
+    expect(bell.filter((row) => row.kind === "page_role_changed")).toMatchObject([{ actor: null, pageRole: "admin", target: { kind: "page", pageId, pageHandle: handle } }])
   })
 
   it("rejetée : la page reste telle quelle ; la fiche se lit par la modération et le demandeur, personne d'autre", async () => {

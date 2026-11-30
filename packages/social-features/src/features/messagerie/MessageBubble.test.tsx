@@ -65,7 +65,7 @@ describe("MessageBubble (P18b, A02)", () => {
 
     expect(container.querySelectorAll("button a, button audio, button video, button button")).toHaveLength(0)
     expect(container.textContent).toContain(LONG_TEXT)
-    expect(screen.getByText("Message de Awa :")).toHaveClass("sr-only")
+    expect(screen.getByText("Message d’Awa :")).toHaveClass("sr-only")
     expect(screen.getByText("Transféré")).toBeInTheDocument()
     expect(screen.getByText("(modifié)", { exact: false })).toBeInTheDocument()
   })
@@ -95,7 +95,7 @@ describe("MessageBubble (P18b, A02)", () => {
   it("un bouton d'actions distinct, nommé par l'auteur, ouvre la feuille ; le clic sur le texte aussi", () => {
     renderBubble()
 
-    const actions = screen.getByRole("button", { name: "Actions sur le message de Awa" })
+    const actions = screen.getByRole("button", { name: "Actions sur le message d’Awa" })
     expect(actions).toHaveAttribute("aria-haspopup", "dialog")
     expect(actions).toHaveClass("msg-actions-btn")
     fireEvent.click(actions)
@@ -117,6 +117,6 @@ describe("MessageBubble (P18b, A02)", () => {
   it("le nom de l'expéditeur affiché dans un groupe n'est pas lu deux fois", () => {
     const { container } = renderBubble({ showSender: true, conversationKind: "groupe" })
     expect(container.querySelector(".msg-sender")).toHaveAttribute("aria-hidden", "true")
-    expect(screen.getByText("Message de Awa :")).toBeInTheDocument()
+    expect(screen.getByText("Message d’Awa :")).toBeInTheDocument()
   })
 })

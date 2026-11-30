@@ -1123,7 +1123,7 @@ describe("ProfilPersonnePage — se protéger depuis la fiche (PF-01)", () => {
 
   it("la fiche d'autrui porte le menu « … » de la personne ; ni ma fiche ni son aperçu", () => {
     const premier = rendre()
-    expect(screen.getByRole("button", { name: "Autres actions sur le profil de Awa Ndong" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Autres actions sur le profil d’Awa Ndong" })).toBeTruthy()
     premier.unmount()
 
     mocks.queries.getPublicProfile = ok(MOI)
@@ -1138,7 +1138,7 @@ describe("ProfilPersonnePage — se protéger depuis la fiche (PF-01)", () => {
   it("bloquer depuis le menu : confirmation, moteur, puis retour au volet Relations", async () => {
     mocks.queries.isAuthorMuted = ok(false)
     const { router } = rendre()
-    fireEvent.click(screen.getByRole("button", { name: "Autres actions sur le profil de Awa Ndong" }))
+    fireEvent.click(screen.getByRole("button", { name: "Autres actions sur le profil d’Awa Ndong" }))
     fireEvent.click(screen.getByRole("menuitem", { name: /Bloquer @awa/ }))
     const dialog = screen.getByRole("dialog", { name: "Bloquer Awa Ndong ?" })
     expect(mocks.mutations.blockPerson).not.toHaveBeenCalled()

@@ -89,7 +89,7 @@ describe("FeedPage sous le lecteur immersif", () => {
   it("rend chaque publication dans un créneau nommé par son auteur", () => {
     state.data = { items: [item("posts_a", "Awa"), item("posts_b", "Bella")], nextCursor: null, lacunar: false }
     renderWithEngine(inReader(page()))
-    expect(screen.getAllByRole("article").map((article) => article.getAttribute("aria-label"))).toEqual(["Publication de Awa", "Publication de Bella"])
+    expect(screen.getAllByRole("article").map((article) => article.getAttribute("aria-label"))).toEqual(["Publication d’Awa", "Publication de Bella"])
     expect(screen.getByText("Corps posts_a")).toBeInTheDocument()
   })
 
@@ -135,7 +135,7 @@ describe("FeedPage sous le lecteur immersif", () => {
     state.data = { items: [item("posts_a", "Awa")], nextCursor: null, lacunar: false }
     renderWithEngine(inReader(page(false)))
     expect(state.prepare).not.toHaveBeenCalled()
-    expect(screen.getByRole("article", { name: "Publication de Awa" })).toBeInTheDocument()
+    expect(screen.getByRole("article", { name: "Publication d’Awa" })).toBeInTheDocument()
   })
 })
 

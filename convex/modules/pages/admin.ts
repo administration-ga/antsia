@@ -131,7 +131,11 @@ export async function grantInstitutionAdmin(ctx: MutationCtx, page: Doc<"pages">
     await ctx.db.patch(existing._id, { role: "admin", authorityRevision: (existing.authorityRevision ?? 0) + 1, updatedAt: now })
     // AS-10 : un modérateur accepté promu administrateur parle désormais au nom de la page.
     const accepted = existing.acceptedAt !== undefined
-    await applyTeamRoleTransition(ctx, { networkId: page.networkId, pageId: page._id, personId: person._id, before: { role: existing.role, accepted }, after: { role: "admin", accepted } })
+    // AS-10 (antsia#184) : la décision ne se nomme pas dans l'avis ; son auteur n'est pas avisé de son geste.
+    await applyTeamRoleTransition(ctx, {
+      networkId: page.networkId, pageId: page._id, personId: person._id, before: { role: existing.role, accepted }, after: { role: "admin", accepted },
+      gesture: { actorPersonId: null, byPersonId: decision.actorPersonId },
+    })
   } else {
     if (decision.requireRoom) {
       const count = (await signatoryRowsOf(ctx, page._id)).length
@@ -464,7 +468,10 @@ export const grantRescuePageAdmin = operatorMutation({
       await ctx.db.patch(existing._id, { role: "admin", authorityRevision: (existing.authorityRevision ?? 0) + 1, updatedAt: now })
       // AS-10 : un modérateur accepté promu administrateur de secours parle désormais au nom de la page.
       const accepted = existing.acceptedAt !== undefined
-      await applyTeamRoleTransition(ctx, { networkId: page.networkId, pageId: page._id, personId: person._id, before: { role: existing.role, accepted }, after: { role: "admin", accepted } })
+      await applyTeamRoleTransition(ctx, {
+        networkId: page.networkId, pageId: page._id, personId: person._id, before: { role: existing.role, accepted }, after: { role: "admin", accepted },
+        gesture: { actorPersonId: null, byPersonId: ctx.person._id },
+      })
     } else {
       const count = (await signatoryRowsOf(ctx, page._id)).length
       checked(() => assertPageHasRoomForSignatory(count))

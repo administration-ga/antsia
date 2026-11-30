@@ -12,6 +12,7 @@ import { isAssociationEventNoticeKind, isPageGovernanceNoticeKind, NOTIFICATION_
 import { type CommerceNotificationKind, isCommerceNotificationKind } from "@antsia/social-domain/commerceNotifications"
 import { isContextualNotificationKind } from "@antsia/social-domain/contextualMessaging"
 import type { NotificationOpenTarget } from "@antsia/social-domain/notificationOpenTarget"
+import type { PageTeamRole } from "@antsia/social-domain/pages"
 import { paginationOptsValidator, type PaginationResult } from "convex/server"
 import { v } from "convex/values"
 
@@ -23,6 +24,8 @@ import { networkMutation, networkQuery } from "../../lib/functions"
 import { enforceRateLimit } from "../../lib/rateLimit"
 import { miniProfileCache, type PersonMiniProfile } from "../people/miniProfile"
 import { pageCardCache } from "../pages/access"
+import { pageRoleNoticeRole } from "../pages/governanceNoticeAccess"
+import { associationAnnouncementView } from "../diaspora/associationAnnouncements"
 import type { PageCard } from "../pages/validators"
 import { serviceNoticeView, type ServiceNoticeDto } from "../diaspora/serviceNotifications"
 import { communityNoticeView, type CommunityNoticeDto } from "../diaspora/communityNotifications"
@@ -57,8 +60,17 @@ export type NotificationDto = {
    * P14B : `moderation_decision` d'un dossier SANS propriétaire personnel — la carte de la page
    * qui porte le contenu, seulement si le lecteur en est signataire VIVANT maintenant (ni motif,
    * ni contenu, ni modérateur) ; sinon `null`, comme avant.
+   * AS-10 : `page_role_changed` — la carte de la page de l'équipe, seulement tant que le lecteur
+   * en est membre (son rôle actuel se relit, `pageRole`) ; sinon `null`.
+   * AS-09 : `association_announcement` — la carte de l'association qui annonce, seulement tant que
+   * le lecteur est adhérent vivant de son groupe et lit l'annonce ; sinon `null`.
    */
   page: PageCard | null
+  /**
+   * AS-10 (antsia#184), `page_role_changed` seulement : le rôle ACTUEL du lecteur dans l'équipe de la
+   * page, relu à l'instant (la ligne dit le dernier changement) ; `null` quand il n'y est plus.
+   */
+  pageRole?: PageTeamRole | null
   /**
    * Avis d'un événement de page (rappel ; EV-03 : annulation, place confirmée) : l'événement et
    * l'adresse de sa page, de quoi ouvrir la fiche ; présent pour ces genres seulement. Aucun titre,
@@ -97,7 +109,12 @@ async function toDto(ctx: Pick<QueryCtx, "db" | "storage">, me: Id<"persons">, r
   const actor = row.actorPersonId ? await profileOf(row.actorPersonId) : null
   // P14B : la page d'un dossier de modération sans propriétaire personnel, pour son signataire VIVANT seulement.
   const decisionPage = row.kind === "moderation_decision" ? await moderationDecisionPage(ctx, row) : null
-  const page = row.kind === "page_post" && row.subjectPostId ? await pageOfPost(ctx, row.subjectPostId, pageOf) : decisionPage ? await pageOf(decisionPage._id) : null
+  // AS-10 : le rôle actuel du lecteur dans l'équipe ; la carte de la page n'est dite que tant qu'il y est.
+  const pageRole = row.kind === "page_role_changed" ? await pageRoleNoticeRole(ctx, row) : null
+  const rolePageId = pageRole !== null && row.subjectPageId !== undefined ? row.subjectPageId : null
+  // AS-09 : l'annonce d'une association — sa carte et son groupe, relus pour le lecteur.
+  const announcement = row.kind === "association_announcement" ? await associationAnnouncementView(ctx, row) : null
+  const page = row.kind === "page_post" && row.subjectPostId ? await pageOfPost(ctx, row.subjectPostId, pageOf) : decisionPage ? await pageOf(decisionPage._id) : rolePageId !== null ? await pageOf(rolePageId) : announcement ? announcement.page : null
   const inviteState = row.kind === "connection_request" && row.subjectConnectionId ? pendingStateOf(await ctx.db.get(row.subjectConnectionId), me) : null
   const scan = row.kind === "file_withheld" && row.subjectFileScanId ? await ctx.db.get(row.subjectFileScanId) : null
   const event = isAssociationEventNoticeKind(row.kind) && row.subjectEventId ? await ctx.db.get(row.subjectEventId) : null
@@ -114,12 +131,14 @@ async function toDto(ctx: Pick<QueryCtx, "db" | "storage">, me: Id<"persons">, r
     actor: actor ? { personId: actor.personId, displayName: actor.displayName, handle: actor.handle, avatarUrl: actor.avatarUrl, badges: actor.badges } : null,
     page,
     ...(isAssociationEventNoticeKind(row.kind) ? { associationEvent: event && eventPage ? { eventId: event._id, pageHandle: eventPage.handle } : null } : {}),
+    ...(row.kind === "page_role_changed" ? { pageRole } : {}),
     ...(isDiasporaServiceNotificationKind(row.kind) ? { serviceNotice: await serviceNoticeView(ctx, row) } : {}),
     ...(isDiasporaCommunityNotificationKind(row.kind) ? { communityNotice: await communityNoticeView(ctx, row) } : {}),
     // P14B : destination typée relue (avis commerce, décision de modération) ; SU01d : avis au déclarant ;
     // PG-01 : la page d'un avis de gouvernance (invitation à signer, revendication tranchée) ;
     // NP-04 : la fiche du groupe d'une invitation ; IC-09 : la conversation à deux d'un message.
-    ...(isCommerceNotificationKind(row.kind) || row.kind === "moderation_decision" || isReporterNoticeKind(row.kind) || isContextualNotificationKind(row.kind) || isPageGovernanceNoticeKind(row.kind) || row.kind === "thematic_group_invite" || row.kind === "personal_message" ? { target: await notificationOpenTargetOf(ctx, row) } : {}),
+    ...(row.kind === "association_announcement" ? { target: announcement?.target ?? null } : {}),
+    ...(isCommerceNotificationKind(row.kind) || row.kind === "moderation_decision" || isReporterNoticeKind(row.kind) || isContextualNotificationKind(row.kind) || isPageGovernanceNoticeKind(row.kind) || row.kind === "page_role_changed" || row.kind === "thematic_group_invite" || row.kind === "personal_message" ? { target: await notificationOpenTargetOf(ctx, row) } : {}),
   }
 }
 

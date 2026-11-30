@@ -16,7 +16,8 @@ import safetyEn from "./safety.en.json"
 const PAIRS: Readonly<Record<string, readonly [Record<string, string>, Record<string, string>]>> = {
   main: [fr, en], entry: [entryFr, entryEn], feed: [feedFr, feedEn], profile: [profileFr, profileEn], navigation: [navigationFr, navigationEn], safety: [safetyFr, safetyEn],
 }
-const variables = (text: string) => [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/gu)].map(match => match[1]).sort()
+// antsia#187 : un format d'élision (`{{name, de}}`) porte sa variable (`name`).
+const variables = (text: string) => [...text.matchAll(/\{\{\s*(\w+)\s*(?:,[^}]*)?\}\}/gu)].map(match => match[1]).sort()
 
 describe("native locale contract", () => {
   it("offers the same nonempty messages in French and English", () => {

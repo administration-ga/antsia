@@ -72,6 +72,17 @@ describe("native notification sentences", () => {
     expect(nativeNotificationSentence(item({ kind: "sponsorship_withdrawn", actor: null }), fr)).toBe("Votre parrainage a été retiré.")
     expect(nativeNotificationSentence(item({ kind: "commercial_contact", actor: { ...actor, displayName: "  Awa NDONG  " } }), fr)).toBe("Nouvelle activité dans votre conversation commerciale avec Awa NDONG.")
   })
+  it("AS-10: names the reread page and the page admin who changed the role, never a console decision-maker", () => {
+    const page = { name: "  Amicale de Lyon  " } as NonNullable<NativeNotification["page"]>
+    expect(nativeNotificationSentence(item({ kind: "page_role_changed", actor: { ...actor, displayName: "Awa NZIGOU" }, page }), fr)).toBe("Awa NZIGOU a changé votre rôle dans l'équipe de la page Amicale de Lyon.")
+    expect(nativeNotificationSentence(item({ kind: "page_role_changed", actor: null, page }), en)).toBe("Your role in the Amicale de Lyon team has changed.")
+    expect(nativeNotificationSentence(item({ kind: "page_role_changed", actor: null, page: null }), fr)).toBe("Votre rôle dans l'équipe d'une page a changé.")
+  })
+  it("AS-09: names only the reread association for an announcement, never its body or an actor", () => {
+    const page = { name: " Amicale de Lyon " } as NonNullable<NativeNotification["page"]>
+    expect(nativeNotificationSentence(item({ kind: "association_announcement", actor: null, page }), fr)).toBe("Amicale de Lyon a publié une annonce pour ses adhérents.")
+    expect(nativeNotificationSentence(item({ kind: "association_announcement", actor: null, page: null }), en)).toBe("One of your associations posted an announcement.")
+  })
   it("names only a server-provided nonblank page for page posts and page moderation notices", () => {
     const page = { name: "  Mairie Démo  " } as NonNullable<NativeNotification["page"]>
     expect(nativeNotificationSentence(item({ kind: "moderation_decision", page }), fr)).toBe("Une décision de modération concerne la page Mairie Démo. Consultez ses décisions et recours.")

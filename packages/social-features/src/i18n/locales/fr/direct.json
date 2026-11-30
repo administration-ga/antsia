@@ -98,7 +98,7 @@
     "guestsChanged": "Certains invités ne sont plus éligibles. Retirez-les avant de préparer la conférence.",
     "checkingGuests": "Vérification des invités…",
     "noPageAnnouncement": "Une conférence de page limitée à vos relations ne peut pas publier une annonce au nom de la page.",
-    "signedPage": "Au nom de {{name}}",
+    "signedPage": "Au nom {{name, de}}",
     "guestName": "{{name}} (@{{handle}})",
     "remove": "Retirer"
   },
@@ -408,7 +408,7 @@
   },
   "rail": {
     "title": "Conférences en direct",
-    "profile": "Profil de {{name}}",
+    "profile": "Profil {{name, de}}",
     "since": "En direct depuis {{minutes}} min",
     "emptyWindow": "Aucun direct accessible dans cette fenêtre. Poursuivez avec « Voir plus »."
   },

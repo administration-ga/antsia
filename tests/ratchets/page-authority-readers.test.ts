@@ -42,6 +42,8 @@ const DEFINER = "convex/modules/pages/access.ts"
 const TEAM_READERS: Record<string, string> = {
   "convex/modules/pages/signatories.ts": "voir l'équipe et s'en retirer, quel que soit son rôle",
   "convex/modules/pages/pages.ts": "`viewer.teamRole` de la fiche et « Mes pages » de l'équipe (`myTeamPages`)",
+  // AS-10 (antsia#184) : la rétrogradation d'un signataire en modérateur s'annonce à lui aussi.
+  "convex/modules/pages/governanceNoticeAccess.ts": "avis d'un changement de rôle (`page_role_changed`) : tout membre accepté de l'équipe, modérateur compris, est avisé de son rôle actuel",
   "convex/modules/posts/access.ts": "lire une note réservée aux abonnés de la page",
   "convex/modules/engagement/engagement.ts": "retirer un commentaire sous une publication de la page (`commentRemovalRight`)",
   "convex/modules/moderation/cases.ts": "partie liée : ne tranche pas un dossier du contenu de sa page",
@@ -85,6 +87,8 @@ const SIGNATORY_READERS = [
   "convex/modules/contextualMessaging/access.ts",
   "convex/modules/contextualMessaging/threads.ts",
   "convex/modules/diaspora/arrivalKit.ts",
+  // AS-09 (antsia#179) : `=== null` refuse — annoncer aux adhérents est une autorité de signataire (le modérateur n'annonce pas).
+  "convex/modules/diaspora/associationAnnouncements.ts",
   "convex/modules/diaspora/associationGroups.ts",
   "convex/modules/diaspora/associations.ts",
   "convex/modules/diaspora/communityNotifications.ts",
@@ -223,8 +227,9 @@ describe("page-authority-readers — le modérateur d'une page n'hérite d'aucun
     const outside = readers.filter((file) => file !== DEFINER && !(file in TEAM_READERS))
     expect(outside, `lecteur du rôle d'équipe hors liste blanche : ${outside.join(", ")} — décider le droit de toute l'équipe qu'il ouvre et le déclarer dans TEAM_READERS`).toEqual([])
     expect(Object.keys(TEAM_READERS).filter((file) => !readers.includes(file))).toEqual([])
-    // IM-06 (30/11/2026) : onzième lecteur, la prise de contact (`page_contact_own_page`).
-    expect(Object.keys(TEAM_READERS)).toHaveLength(11)
+    // IM-06 (30/11/2026) : la prise de contact (`page_contact_own_page`) ; AS-10 (antsia#184) : l'avis d'un
+    // changement de rôle. Douze lecteurs : les dix du 19/11/2026 et ces deux-là.
+    expect(Object.keys(TEAM_READERS)).toHaveLength(12)
   })
 
   it("AS-11a : le lecteur de l'équipe d'une page EN SOMMEIL n'a qu'un appelant, le module du sommeil", () => {
